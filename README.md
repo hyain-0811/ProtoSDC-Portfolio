@@ -24,7 +24,8 @@ Assets/
 │   │   └── Entities/         # EnemyController, ProjectileController
 │   └── UI/
 │       └── ThemeSystem/      # 런타임 테마 시스템
-└── _Project/GameData/        # CSV/JSON 데이터 파일
+├── _Project/GameData/        # CSV/JSON 데이터 파일
+...
 ```
 
 ---
