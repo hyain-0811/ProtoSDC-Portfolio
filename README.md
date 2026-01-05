@@ -1,19 +1,19 @@
 # Proto SDC - Technical Portfolio
 
-**Unity 6 기반의 데이터 주도형(Data-Driven) 탑다운 슈팅 게임 프로젝트**
+**Unity 6 기반의 쿼터뷰 뱀서라이크(Vampire Survivors-like) 게임 프로젝트**
 
 > 이 리포지토리는 전체 프로젝트의 **핵심 소스 코드와 아키텍처**를 보여주기 위한 포트폴리오 용도입니다. (상용 에셋 및 리소스 제외)
 
 ---
 
 ## 📖 프로젝트 개요
-**Proto SDC**는 대규모 물량의 적을 처리하는 탄막 슈팅 게임으로, **확장성**과 **성능 최적화**를 최우선으로 설계된 프로젝트입니다. 단순히 게임을 완성하는 것을 넘어, 상용 프로젝트 수준의 **유지보수 가능한 코드베이스**를 구축하는 데 초점을 맞췄습니다.
+**Proto SDC**는 대규모 물량의 적을 처리하는 **쿼터뷰 뱀서라이크** 게임으로, **확장성**과 **성능 최적화**를 최우선으로 설계된 프로젝트입니다. 단순히 게임을 완성하는 것을 넘어, 상용 프로젝트 수준의 **유지보수 가능한 코드베이스**를 구축하는 데 초점을 맞췄습니다.
 
 - **엔진**: Unity 6 (6000.0.x)
 - **언어**: C# 10 (.NET Standard 2.1)
 - **주요 기술**: `Addressables`, `UniTask(Task/Await)`, `DOTween`, `Newtonsoft.Json`
 
-## 🏗️ 5가지 핵심 기술 역량 (5 Support Pillars)
+## 🏗️ 4가지 핵심 기술 역량 (Core Pillars)
 이 프로젝트는 단순한 게임 플레이 구현을 넘어, **확장성**과 **생산성**을 고려한 엔지니어링 역량을 보여줍니다.
 
 ### 1. 툴 & AI 엔지니어링 (Tools & AI Engine) - **Killer Feature**
@@ -65,9 +65,3 @@ _Scripts/
 │   └── Managers/    # ScenarioManager(스폰), ItemDropManager 등
 └── UI/              # MVVM 패턴을 차용한 UI 로직
 ```
-
----
-
-## 👨‍💻 작성자 (Author)
-- **Role**: Gameplay Programmer / Technical Architect
-- **Focus**: Clean Code, Scalable Architecture, Performance Optimization
