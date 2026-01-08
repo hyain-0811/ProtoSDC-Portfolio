@@ -33,7 +33,7 @@ Assets/
 
 에디터와 외부 LLM을 연결해 AI가 에디터를 직접 분석하고 제어할 수 있도록 돕는 **HTTP 기반 MCP 서버**를 직접 구현한 결과물입니다.
 
-- **배경**: 반복적인 UI 배치나 수치 조정 노가다를 줄이고자 AI가 에디터 상황을 직접 이해하도록 환경을 구축함.
+- **배경**: 반복적인 UI 배치나 수치 조정 등 수동 작업을 줄이고자 AI가 에디터 상황을 직접 이해하도록 환경을 구축함.
 - **기능**: AI가 씬 계층 구조를 읽어오거나 명령어로 컴포넌트 수치를 즉시 수정함. 에러 로그를 분석해 직접 원인을 찾는 자율 디버깅 프로세스 포함.
 
 📁 [SimpleMCPServer.cs](Assets/Editor/SimpleMCP/SimpleMCPServer.cs)
@@ -128,5 +128,4 @@ EventBus.Subscribe<Weapon.Fired>(PlayFireSound);
 배달, 수리 등 복잡한 전개과정을 관리하는 상태 머신입니다. 공간 트리거와 연동하여 퀘스트 시퀀스를 유연하게 제어합니다.
 
 📁 [QuestController.cs](Assets/_Scripts/GamePlay/Managers/QuestController.cs)
-
 
