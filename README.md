@@ -1,4 +1,4 @@
-# Unity Engineering & Tooling Portfolio
+# Unity Engineering Portfolio
 
 본 저장소는 유니티 기반 쿼터뷰 뱀서라이크 프로젝트의 핵심 엔지니어링 설계와 생산성 도구들을 정리한 공간입니다.
 
@@ -120,5 +120,6 @@ Assets/
 *   **Localization**: `QuestController` 내 일부 하드코딩된 한국어 문자열을 통합 Localization 테이블로 이관 예정.
 *   **Performance**: 투사체 JSON 파싱 비용을 줄이기 위해 오브젝트 풀링 시점에 파라미터 캐싱 구조 도입 준비 중.
 *   **Refactoring**: `EnemyController` 내 잔존하는 분기문을 완전한 상태 패턴(State Pattern) 클래스로 분리하여 가독성 강화 예정.
+
 
 
