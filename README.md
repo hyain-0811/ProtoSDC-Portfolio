@@ -53,14 +53,19 @@ Assets/
 
 ---
 
-## 3. UI 테마 & 다국어 파이프라인
+## 3. 통합 테마 시스템 및 다국어 파이프라인
 
-상용 게임 수준의 일관성과 해외 출시 확장성을 고려해 구축한 기반 시스템입니다.
+상용 게임 수준의 디자인 일관성을 유지하고, 해외 출시 확장성을 고려해 구축한 시스템입니다.
 
-- **테마 매니저**: 색상, 폰트 등을 런타임 데이터로 관리하여 디자인 변경 요청에 즉각 대응 가능함.
-- **현지화(Localization)**: 유니티 공식 패키지를 활용한 키 기반 텍스트 관리. 데이터 시트만 고치면 코드 수정 없이 언어 확장이 가능함.
+| | | |
+|:---:|:---:|:---:|
+| ![테마 1](docs/theme1.png) | ![테마 2](docs/theme2.png) | ![테마 3](docs/theme3.png) |
+| ![테마 4](docs/theme4.png) | ![테마 5](docs/theme5.png) | |
 
-📁 [ThemeManager.cs](Assets/_Scripts/UI/ThemeSystem/ThemeManager.cs), [LocalizedTextUpdater.cs](Assets/_Scripts/UI/Common/LocalizedTextUpdater.cs)
+- **UI 테마 매니저**: 색상, 폰트, 스프라이트 등 디자인 요소를 데이터 시트에서 일괄 관리함. 런타임에 데이터만 바꾸면 전체 UI 룩앤필이 즉시 변경됨.
+- **현지화(Localization)**: 유니티 공식 패키지를 활용한 키 기반 텍스트 관리. 에디터 툴과 연동하여 기획자가 코드 작업 없이 언어를 즉시 확장할 수 있는 구조임.
+
+📁 [ThemeManager.cs](Assets/_Scripts/UI/ThemeSystem/ThemeManager.cs), [UIThemeBinder.cs](Assets/_Scripts/UI/ThemeSystem/UIThemeBinder.cs)
 
 ---
 
