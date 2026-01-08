@@ -175,6 +175,8 @@ public static class Quest
 	{
 		public string QuestID;
 		public bool IsSuccess;
+		public int GoldReward;
+		public int ExpReward;
 	}
 
 	public struct ProgressUpdated

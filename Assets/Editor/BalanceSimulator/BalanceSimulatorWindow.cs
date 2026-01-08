@@ -6,7 +6,7 @@ using ProtoSDC.Editor;
 
 public class BalanceSimulatorWindow : EditorWindow
 {
-	[MenuItem("Tools/SDC/Balance Simulator (v5.5 - Horde Engine)")]
+	[MenuItem("Tools/SDC/Balance Simulator (Digital Twin Core)")]
 	public static void ShowWindow() => GetWindow<BalanceSimulatorWindow>("Balance Simulator");
 
 	// --- Data Sources ---
@@ -40,6 +40,7 @@ public class BalanceSimulatorWindow : EditorWindow
 	private bool _showLimit = true;
 	private bool _showLevel = true;
 	private bool _showKills = true;
+	private bool _showPotential = true;
 	private float _inspectTime = 0f;
 
 	// --- Economy & Scaling States ---
@@ -88,6 +89,7 @@ public class BalanceSimulatorWindow : EditorWindow
 	private float[] _simTotalKills;
 	private float[] _simPlayerPowers; // Actual (Discrete) DPS
 	private float[] _simExpectedPowers; // Potential (Theory) DPS
+	private float[] _simPotentialPowers; // [V2.4] Potential (Max Capacity)
 	private float _simMaxVal;
 	private float _simMaxLevel;
 	private float _simMaxKills;
@@ -95,7 +97,14 @@ public class BalanceSimulatorWindow : EditorWindow
 	private bool _isDirty = true;
 	private const int SIM_STEPS = 150;
 	private float _unitPhysicalRadius = 0.8f;
-	private float _playAreaSize = 30f; // 플레이 영역 한 변 크기 (UI에서 조정 가능)
+	private float _playAreaSize = 30f;
+
+	// --- Survival Pressure (Death Detection) ---
+	private int _pressureOffset = 5;	   // MaxAlive - N
+	private float _maxSurvivalTime = 5.0f; // Seconds to survive under pressure
+	private float _deathTime = -1f;
+	private int _deathStepIdx = -1;
+	private int _potentialTargetDensity = 250; // [V2.7] Potential 그래프 확인용 가상 밀집도
 
 	private Vector2 _scrollPos;
 	private Dictionary<string, int> _inspectUps = new Dictionary<string, int>();
@@ -330,6 +339,15 @@ public class BalanceSimulatorWindow : EditorWindow
 			_playAreaSize = EditorGUILayout.Slider("Play Area Size", _playAreaSize, 10f, 100f);
 
 			EditorGUILayout.Space(10);
+			EditorGUILayout.LabelField("Survival Pressure (Death)", EditorStyles.boldLabel);
+			_pressureOffset = EditorGUILayout.IntField("Max Enemy Count (Death)", _pressureOffset);
+			_maxSurvivalTime = EditorGUILayout.Slider("Grace Period (sec)", _maxSurvivalTime, 0.5f, 30f);
+
+			EditorGUILayout.Space(5);
+			EditorGUILayout.LabelField("Potential Graph Settings", EditorStyles.boldLabel);
+			_potentialTargetDensity = EditorGUILayout.IntSlider("Target Potential Density", _potentialTargetDensity, 10, 1000);
+
+			EditorGUILayout.Space(10);
 			EditorGUILayout.LabelField("Loadout Selection", EditorStyles.boldLabel);
 			if (_ships != null)
 			{
@@ -448,31 +466,44 @@ public class BalanceSimulatorWindow : EditorWindow
 		float finalCritChance = GameUtils.GetFinalCriticalChance(_baseCriticalChance, luck, _criticalBonusPerLuck, _maxCriticalChance);
 		float critExpectation = 1f + (finalCritChance * (critMul - 1f));
 
-		// 데이터 수집
-		var weaponsData = new List<(string Name, float Exp, float Act, float Ratio, float Amt)>();
+		float stepTimeSize = _testDuration / SIM_STEPS;
+		int stepIdx = Mathf.Clamp(Mathf.RoundToInt(time / stepTimeSize), 0, SIM_STEPS);
+		float actualDensity = (_simDensities != null && stepIdx < _simDensities.Length) ? _simDensities[stepIdx] : 0f;
 
-		void AddWeaponData(string name, string id, string projectileID, float dmg, float rel, float amt)
+		// 데이터 수집
+		var weaponsData = new List<(string Name, float Pot, float Exp, float Act, float Ratio, float Amt, int Lv)>();
+
+		void AddWeaponData(string name, string id, string projectileID, float dmg, float rel, float amt, int lv)
 		{
-			float exp = GetWeaponEfficiency(id, projectileID, dmg, amt, rel, critExpectation, inspectRule.MaxAlive, hp, ups, true);
-			float act = GetWeaponEfficiency(id, projectileID, dmg, amt, rel, critExpectation, inspectRule.MaxAlive, hp, ups, false);
+			// [V2.5 FIX] Expect DPS: 현재 밀집도(actualDensity) 기준
+			float exp = GetWeaponEfficiency(id, projectileID, dmg, amt, rel, critExpectation, actualDensity, hp, ups, true);
+
+			// [V2.5 FIX] Potential DPS: 사용자가 정한 Target Density(_potentialTargetDensity) 기준
+			float pot = GetWeaponEfficiency(id, projectileID, dmg, amt, rel, critExpectation, (float)_potentialTargetDensity, hp, ups, true);
+
+			float act = GetWeaponEfficiency(id, projectileID, dmg, amt, rel, critExpectation, actualDensity, hp, ups, false);
+
 			float ratio = (exp > 0) ? (act / exp) * 100f : 0f;
-			weaponsData.Add((name, exp, act, ratio, amt));
+			weaponsData.Add((name, pot, exp, act, ratio, amt, lv));
 		}
 
 		// 1. Main Turret
 		var ship = _ships[_selectedShipIndex];
 		var mainTurret = _fixedWeapons[_selectedMainTurretIndex];
-		AddWeaponData($"[Main] {mainTurret.Name}", mainTurret.ID, mainTurret.ProjectileID, GetFinalValueSim("MainTurret", "Damage", mainTurret.Damage, ups), GetFinalValueSim("MainTurret", "ReloadTime", mainTurret.ReloadTime, ups), GetFinalValueSim("MainTurret", "Amount", ship.MainTurretCount, ups));
+		int mainLv = ups.ContainsKey("up_main_turret") ? ups["up_main_turret"] : 0;
+		AddWeaponData($"[Main] {mainTurret.Name}", mainTurret.ID, mainTurret.ProjectileID, GetFinalValueSim("MainTurret", "Damage", mainTurret.Damage, ups), GetFinalValueSim("MainTurret", "ReloadTime", mainTurret.ReloadTime, ups), GetFinalValueSim("MainTurret", "Amount", ship.MainTurretCount, ups), mainLv);
 
 		// 2. Side Turret
 		var sideTurret = _fixedWeapons[_selectedSideTurretIndex];
-		AddWeaponData($"[Side] {sideTurret.Name}", sideTurret.ID, sideTurret.ProjectileID, GetFinalValueSim("SideTurret", "Damage", sideTurret.Damage, ups), GetFinalValueSim("SideTurret", "ReloadTime", sideTurret.ReloadTime, ups), GetFinalValueSim("SideTurret", "Amount", ship.SideTurretCount, ups));
+		int sideLv = ups.ContainsKey("up_side_turret") ? ups["up_side_turret"] : 0;
+		AddWeaponData($"[Side] {sideTurret.Name}", sideTurret.ID, sideTurret.ProjectileID, GetFinalValueSim("SideTurret", "Damage", sideTurret.Damage, ups), GetFinalValueSim("SideTurret", "ReloadTime", sideTurret.ReloadTime, ups), GetFinalValueSim("SideTurret", "Amount", ship.SideTurretCount, ups), sideLv);
 
 		// 3. Drone
 		if (_drones != null && _drones.Count > 0)
 		{
 			var drone = _drones[_selectedDroneIndex];
-			AddWeaponData($"[Drone] {drone.Name}", drone.ID, drone.ProjectileID, GetFinalValueSim("CombatDrone", "Damage", drone.Damage, ups), GetFinalValueSim("CombatDrone", "ReloadTime", drone.ReloadTime, ups), GetFinalValueSim("CombatDrone", "Amount", 1f, ups));
+			int droneLv = ups.ContainsKey("up_combat_drone") ? ups["up_combat_drone"] : 0;
+			AddWeaponData($"[Drone] {drone.Name}", drone.ID, drone.ProjectileID, GetFinalValueSim("CombatDrone", "Damage", drone.Damage, ups), GetFinalValueSim("CombatDrone", "ReloadTime", drone.ReloadTime, ups), GetFinalValueSim("CombatDrone", "Amount", ship.CombatDroneCapacity, ups), droneLv);
 		}
 
 		// 4. Extras
@@ -480,7 +511,9 @@ public class BalanceSimulatorWindow : EditorWindow
 		{
 			if (idx <= 0) continue;
 			var data = _additionalWeapons[idx - 1];
-			AddWeaponData(data.Name, data.ID, data.ProjectileID, GetFinalValueSim(data.ID, "Damage", data.BaseDamage, ups), GetFinalValueSim(data.ID, "ReloadTime", data.ReloadTime, ups), GetFinalValueSim(data.ID, "Amount", 1f, ups));
+			string upID = "up_" + data.ID;
+			int wLv = ups.ContainsKey(upID) ? ups[upID] : 1; // 엑스트라는 최소 1 (해금 상태)
+			AddWeaponData(data.Name, data.ID, data.ProjectileID, GetFinalValueSim(data.ID, "Damage", data.BaseDamage, ups), GetFinalValueSim(data.ID, "ReloadTime", data.ReloadTime, ups), GetFinalValueSim(data.ID, "Amount", 1f, ups), wLv);
 		}
 
 		// UI 렌더링 (Transposed Table with Fixed Headers)
@@ -500,7 +533,9 @@ public class BalanceSimulatorWindow : EditorWindow
 				EditorGUILayout.BeginVertical(GUILayout.Width(labelW));
 				{
 					EditorGUILayout.LabelField("Metric", headerStyle, GUILayout.Width(labelW));
+					EditorGUILayout.LabelField("Level", cellStyle, GUILayout.Width(labelW));
 					EditorGUILayout.LabelField("Amount", cellStyle, GUILayout.Width(labelW));
+					EditorGUILayout.LabelField("Potential DPS", cellStyle, GUILayout.Width(labelW)); // [V2.5] New Row
 					EditorGUILayout.LabelField("Expect DPS", cellStyle, GUILayout.Width(labelW));
 					EditorGUILayout.LabelField("Actual DPS", cellStyle, GUILayout.Width(labelW));
 					EditorGUILayout.LabelField("Efficiency", cellStyle, GUILayout.Width(labelW));
@@ -508,7 +543,7 @@ public class BalanceSimulatorWindow : EditorWindow
 				EditorGUILayout.EndVertical();
 
 				// [V1.8] 값 컬럼 (우측 - 가로 스크롤 영역)
-				_breakdownScrollPos = EditorGUILayout.BeginScrollView(_breakdownScrollPos, GUILayout.Height(rowH * 5 + 20)); // 헤더 + 4행 + 여백
+				_breakdownScrollPos = EditorGUILayout.BeginScrollView(_breakdownScrollPos, GUILayout.Height(rowH * 7 + 20)); // rowH * 7 (헤더+6행)
 				{
 					EditorGUILayout.BeginHorizontal();
 					foreach (var weapon in weaponsData)
@@ -519,8 +554,14 @@ public class BalanceSimulatorWindow : EditorWindow
 							EditorGUILayout.LabelField(weapon.Name, headerStyle, GUILayout.Width(columnW));
 
 							// Value Rows
+							GUI.color = Color.yellow;
+							EditorGUILayout.LabelField($"Lv.{weapon.Lv}", cellStyle, GUILayout.Width(columnW));
+
 							GUI.color = Color.white;
 							EditorGUILayout.LabelField($"{weapon.Amt:F0}", cellStyle, GUILayout.Width(columnW));
+
+							GUI.color = new Color(0.8f, 0.4f, 1.0f); // Purple for Potential
+							EditorGUILayout.LabelField($"{weapon.Pot:F1}", cellStyle, GUILayout.Width(columnW));
 
 							GUI.color = Color.cyan;
 							EditorGUILayout.LabelField($"{weapon.Exp:F1}", cellStyle, GUILayout.Width(columnW));
@@ -572,7 +613,7 @@ public class BalanceSimulatorWindow : EditorWindow
 
 		if (Event.current.type != EventType.Repaint) return;
 
-		if (_isDirty || _simEnemyHPs == null || _simEnemyHPs.Length != SIM_STEPS + 1)
+		if (_isDirty || _simEnemyHPs == null || _simEnemyHPs.Length != SIM_STEPS + 1 || _simPotentialPowers == null)
 		{
 			RunSimulationEngine();
 			_isDirty = false;
@@ -657,6 +698,21 @@ public class BalanceSimulatorWindow : EditorWindow
 			}
 		}
 
+		// [V2.4] Potential DPS (Purple/Gold)
+		if (_showPotential && _simPotentialPowers != null)
+		{
+			Handles.color = new Color(0.8f, 0.4f, 1.0f, 0.8f); // 연보라색
+			Vector3[] pts = new Vector3[SIM_STEPS + 1];
+			for (int i = 0; i <= SIM_STEPS; i++)
+			{
+				float t = (float)i / SIM_STEPS;
+				float val = _simPotentialPowers[i];
+				float h = (val / _simMaxVal) * rect.height;
+				pts[i] = new Vector3(rect.x + t * rect.width, rect.y + rect.height - h, 0);
+			}
+			Handles.DrawAAPolyLine(2.5f, pts);
+		}
+
 		if (_showLevel)
 		{
 			Handles.color = Color.green;
@@ -707,6 +763,19 @@ public class BalanceSimulatorWindow : EditorWindow
 
 		Handles.color = Color.white;
 		Handles.DrawLine(new Vector3(inspectX, rect.y, 0), new Vector3(inspectX, rect.yMax, 0));
+
+		// [Death Marker Visualization]
+		if (_deathTime > 0)
+		{
+			float dx = rect.x + (rect.width * (_deathTime / _testDuration));
+			Handles.color = new Color(1f, 0f, 0f, 0.8f);
+			Handles.DrawLine(new Vector3(dx, rect.y, 0), new Vector3(dx, rect.yMax, 0));
+
+			GUI.backgroundColor = Color.red;
+			Rect skullRect = new Rect(dx - 25, rect.y + 50, 50, 25);
+			GUI.Box(skullRect, "💀 DEAD", (GUIStyle)"helpbox");
+			GUI.backgroundColor = Color.white;
+		}
 
 		var inspectRule = GetScenarioAtTime(_inspectTime);
 		var insHp = GetEnemyHPAtTime(_inspectTime);
@@ -808,16 +877,7 @@ public class BalanceSimulatorWindow : EditorWindow
 
 					var scoredList = _upgrades.Select(u =>
 					{
-						bool isMax = false;
-						if (u.TargetType == "Weapon")
-						{
-							int wIdx = _additionalWeapons.FindIndex(w => w.ID == u.Attribute);
-							if (wIdx >= 0 && extraWeapons.Contains(wIdx + 1)) isMax = true;
-						}
-						else
-						{
-							if (ups.ContainsKey(u.ID) && ups[u.ID] >= u.MaxLevel) isMax = true;
-						}
+						bool isMax = ups.ContainsKey(u.ID) && ups[u.ID] >= u.MaxLevel;
 
 						if (isMax)
 						{
@@ -830,9 +890,21 @@ public class BalanceSimulatorWindow : EditorWindow
 							int wIdx = _additionalWeapons.FindIndex(w => w.ID == u.Attribute);
 							if (wIdx >= 0)
 							{
-								extraWeapons.Add(wIdx + 1);
-								score = GetTotalDPS(ups, extraWeapons, inspectRule.MaxAlive, inspectHP, true) / safetyBaseDPS;
-								extraWeapons.RemoveAt(extraWeapons.Count - 1);
+								if (extraWeapons.Contains(wIdx + 1))
+								{
+									// [V2.2 Fix] 이미 보유 중이라면 '레벨업' 효율 측정
+									if (!ups.ContainsKey(u.ID)) ups[u.ID] = 1;
+									ups[u.ID]++;
+									score = GetTotalDPS(ups, extraWeapons, inspectRule.MaxAlive, inspectHP, true) / safetyBaseDPS;
+									ups[u.ID]--;
+								}
+								else
+								{
+									// 아직 없다면 '신규 획득' 효율 측정
+									extraWeapons.Add(wIdx + 1);
+									score = GetTotalDPS(ups, extraWeapons, inspectRule.MaxAlive, inspectHP, true) / safetyBaseDPS;
+									extraWeapons.RemoveAt(extraWeapons.Count - 1);
+								}
 							}
 						}
 						else
@@ -943,7 +1015,7 @@ public class BalanceSimulatorWindow : EditorWindow
 		// Step 1: ProjectileID → (MovementParams, SubProjectileID)
 		if (!string.IsNullOrEmpty(projectileID) && _projectileMovementParams != null && _projectileMovementParams.TryGetValue(projectileID, out var projData))
 		{
-			// Step 2: SubProjectileID가 있으면 그것의 파라미터 사용 (Chain 처리)
+			// Step 2: SubProjectileID가 있으면 그것의 파라미터 사용 (예: VLS → pj_boom_demo → mp_area_explosion)
 			string targetMovementParams = projData.MovementParams;
 
 			if (!string.IsNullOrEmpty(projData.SubProjectileID) && _projectileMovementParams.TryGetValue(projData.SubProjectileID, out var subProjData))
@@ -967,7 +1039,10 @@ public class BalanceSimulatorWindow : EditorWindow
 		// 2. 물리 데이터 기반 기대 타격수(E) 계산
 		float E = 0f;
 		float R = _unitPhysicalRadius;
-		float viewArea = _playAreaSize * _playAreaSize;
+
+		// [V2.6 FIX] 외부에서 들어온 density 값을 그대로 신뢰 (Potential vs Expect 분리)
+		// 단, Expect 계산 시에는 물리적 한계치(사용자 입력값)를 넘지 않도록 Cap만 적용
+		float effectiveDensity = isExpectedOnly ? Mathf.Min(density, (float)_pressureOffset) : density;
 
 		float curR = p.radius * areaScale;
 		float curW = p.width * areaScale;
@@ -977,14 +1052,15 @@ public class BalanceSimulatorWindow : EditorWindow
 		if (p.behaviorType == "Area")
 		{
 			// Area: 밀집도의 제곱근 기반 - NxN 그리드에서 반경 내 적 타격
-			// 폭발 반경은 areaScale 적용 안함 (이미 고정된 폭발 범위)
-			float sqrtDensity = Mathf.Sqrt(density);
-			float gridSpacing = _playAreaSize / sqrtDensity; // 적 간 평균 간격
-			float radiusCoverage = (p.radius + R) / gridSpacing; // 원래 반경 사용
-			float targetsInRadius = Mathf.Clamp(Mathf.PI * radiusCoverage * radiusCoverage, 1f, density);
+			float sqrtDensity = Mathf.Sqrt(effectiveDensity);
+			float gridSpacing = _playAreaSize / Mathf.Max(1f, sqrtDensity); // 적 간 평균 간격
+			float radiusCoverage = (curR + R) / gridSpacing;
+			float targetsInRadius = Mathf.Clamp(Mathf.PI * radiusCoverage * radiusCoverage, 1f, effectiveDensity);
 
 			if (p.tickRate <= 0)
 			{
+				// [V1.1 PHYSICS SYNC] 인게임 Area/Beam Behavior 로직 이식:
+				// 범위 내 모든 타겟에게 100% 데미지 적용
 				E = targetsInRadius;
 			}
 			else
@@ -996,10 +1072,8 @@ public class BalanceSimulatorWindow : EditorWindow
 		}
 		else if (p.behaviorType == "Beam")
 		{
-			// Beam: 밀집도의 제곱근 기반 - NxN 그리드에서 한 줄 타격
-			// 밀집도 100 = 10x10 그리드, 빔은 한 줄(10명)의 약 50% 타격
-			float sqrtDensity = Mathf.Sqrt(density);
-			float targetsOnLine = Mathf.Max(1f, sqrtDensity * 0.5f);
+			float sqrtDensity = Mathf.Sqrt(effectiveDensity);
+			float targetsOnLine = Mathf.Max(1f, sqrtDensity * (curD / _playAreaSize)); // 사거리 비율 적용
 
 			if (p.singleHit)
 			{
@@ -1014,8 +1088,6 @@ public class BalanceSimulatorWindow : EditorWindow
 		}
 		else if (p.behaviorType == "Orbit")
 		{
-			// Orbit: 밀집도의 제곱근 기반 - 궤도 둘레에서 타격
-			// 궤도 반경이 그리드에서 커버하는 둘레 비율로 계산
 			float sqrtDensity = Mathf.Sqrt(density);
 			float orbitCircumference = 2 * Mathf.PI * curR;
 			float gridSpacing = _playAreaSize / sqrtDensity;
@@ -1023,7 +1095,7 @@ public class BalanceSimulatorWindow : EditorWindow
 		}
 		else
 		{
-			// Straight/Projectile: 기본 1명 + 관통 보너스
+			// Straight/Projectile: 기본 1명 + 관통 보너스 (관통 시 데미지 감쇄 없음)
 			E = 1f + penetrateBonus;
 		}
 
@@ -1032,14 +1104,15 @@ public class BalanceSimulatorWindow : EditorWindow
 
 		if (isExpectedOnly)
 		{
-			// [V2.0 SYNC] 기대 DPS: (데미지 × 타격수 × 발사량) / 쿨타임
+			// Potential Continuous DPS
 			return (finalDmg * physicsMultiplier * amt) / rel;
 		}
 		else
 		{
-			// [V2.0 SYNC] 실질 처치효율: HP 기반 이산 처치 계산
-			float baseThroughput = 1.0f / Mathf.Max(1.0f, Mathf.Ceil(hp / Mathf.Max(1.0f, finalDmg)));
-			return (baseThroughput * physicsMultiplier * amt) / rel;
+			// Discrete Kill Efficiency (Simulates in-game overkill waste)
+			float shotsToKill = Mathf.Max(1.0f, Mathf.Ceil(hp / Mathf.Max(1.0f, finalDmg)));
+			float discreteThroughput = 1.0f / shotsToKill;
+			return (discreteThroughput * hp * physicsMultiplier * amt) / rel;
 		}
 	}
 
@@ -1075,7 +1148,7 @@ public class BalanceSimulatorWindow : EditorWindow
 			var drone = _drones[_selectedDroneIndex];
 			float dDmg = GetFinalValueSim("CombatDrone", "Damage", drone.Damage, ups);
 			float dRel = GetFinalValueSim("CombatDrone", "ReloadTime", drone.ReloadTime, ups);
-			float dAmt = GetFinalValueSim("CombatDrone", "Amount", 1f, ups);
+			float dAmt = GetFinalValueSim("CombatDrone", "Amount", ship.CombatDroneCapacity, ups);
 			totalEff += GetWeaponEfficiency(drone.ID, drone.ProjectileID, dDmg, dAmt, dRel, critExpectation, density, hp, ups, isExpected);
 		}
 
@@ -1112,7 +1185,7 @@ public class BalanceSimulatorWindow : EditorWindow
 		{
 			drDmg = GetFinalValue("CombatDrone", "Damage", _drones[_selectedDroneIndex].Damage);
 			drReload = GetFinalValue("CombatDrone", "ReloadTime", _drones[_selectedDroneIndex].ReloadTime);
-			drAmt = GetFinalValue("CombatDrone", "Amount", 1f);
+			drAmt = GetFinalValue("CombatDrone", "Amount", ship.CombatDroneCapacity);
 		}
 
 		float mK = (1f / Mathf.Max(0.01f, mainReload)) / Mathf.Ceil(enemyHP / Mathf.Max(1f, mainDmg)) * mainAmt;
@@ -1137,25 +1210,17 @@ public class BalanceSimulatorWindow : EditorWindow
 
 	private float GetFinalValue(string type, string attr, float baseVal)
 	{
-		float f = baseVal;
-		foreach (var up in _upgrades)
-		{
-			if (up.TargetType != type && !up.Attribute.StartsWith("Passive_")) continue;
-			if (!up.Attribute.Contains(attr) && !up.Attribute.Contains(attr.Replace("Passive_", ""))) continue;
-			if (!_upgradeLevels.ContainsKey(up.ID)) continue;
-
-			int lv = _upgradeLevels[up.ID];
-			for (int i = 0; i < lv; i++)
-			{
-				if (up.IsPercentage) f *= (1f + (up.BaseAmount / 100f));
-				else f += up.BaseAmount;
-			}
-		}
-		return f;
+		var ups = new Dictionary<string, int>(_upgradeLevels);
+		return GetFinalValueSim(type, attr, baseVal, ups);
 	}
 
 	private void RunSimulationEngine()
 	{
+		_deathTime = -1f;
+		_deathStepIdx = -1;
+		float currentPressureTime = 0f;
+		bool isDead = false;
+
 		UnityEngine.Random.InitState(_simSeed);
 		float stepTime = _testDuration / SIM_STEPS;
 		_simEnemyHPs = new float[SIM_STEPS + 1];
@@ -1165,6 +1230,7 @@ public class BalanceSimulatorWindow : EditorWindow
 		_simTotalKills = new float[SIM_STEPS + 1];
 		_simPlayerPowers = new float[SIM_STEPS + 1]; // 실질
 		_simExpectedPowers = new float[SIM_STEPS + 1]; // 기대
+		_simPotentialPowers = new float[SIM_STEPS + 1]; // [V2.4] Potential (Max Capacity)
 
 		float simDt = 0.01f;
 		float simTime = 0f;
@@ -1202,7 +1268,6 @@ public class BalanceSimulatorWindow : EditorWindow
 		float curMainDmg = 0f, curMainRel = 0f, curMainAmt = 0f;
 		float curSideDmg = 0f, curSideRel = 0f, curSideAmt = 0f;
 		float curDroneDmg = 0f, curDroneRel = 0f, curDroneAmt = 0f;
-		float curExtraDmgSum = 0f;
 		List<float> curExtraDmg = new List<float>();
 		List<float> curExtraRel = new List<float>();
 		List<float> curExtraAmt = new List<float>();
@@ -1227,7 +1292,7 @@ public class BalanceSimulatorWindow : EditorWindow
 			{
 				curDroneRel = GetFinalValueSim("CombatDrone", "ReloadTime", _drones[_selectedDroneIndex].ReloadTime, activeUpgrades);
 				curDroneDmg = GetFinalValueSim("CombatDrone", "Damage", _drones[_selectedDroneIndex].Damage, activeUpgrades);
-				curDroneAmt = GetFinalValueSim("CombatDrone", "Amount", 1, activeUpgrades);
+				curDroneAmt = GetFinalValueSim("CombatDrone", "Amount", ship.HasValue ? (float)ship.Value.CombatDroneCapacity : 1f, activeUpgrades);
 				_projectileParams.TryGetValue(_drones[_selectedDroneIndex].ID, out droneParam);
 			}
 
@@ -1360,35 +1425,49 @@ public class BalanceSimulatorWindow : EditorWindow
 						bool isEliteTarget = isEliteTick;
 						float currentHP = isEliteTarget ? hp * _eliteHpMultiplier : hp;
 
-						// [V3.5] 중앙화된 효율 헬퍼 사용
-						// [V1.8 SYNC] 1.0f가 아닌 계산된 critExpectation 주입
-						float actualKill = GetWeaponEfficiency(wID, pID, dmg, amt, rel, critExpectation, currentDensity, currentHP, activeUpgrades) * rel;
-						actualKill = Mathf.Min(actualKill, currentDensity);
+						// [V3.5] 중앙화된 효율 헬퍼 사용 (DPS 단위로 수신 후 Kills로 변환)
+						float totalEffDmg = GetWeaponEfficiency(wID, pID, dmg, amt, rel, critExpectation, currentDensity, currentHP, activeUpgrades) * rel;
+						float actualKill = Mathf.Min(totalEffDmg / currentHP, currentDensity);
 
 						currentDensity -= actualKill;
 						accumulatedKillsSinceSample += actualKill;
-						accumulatedDmgSinceSample += actualKill * currentHP;
+
+						// Damage Accumulation
+						float dmgApplied = isEliteTarget ?
+							(hp * _eliteHpMultiplier + Mathf.Max(0, actualKill - 1f) * hp) :
+							actualKill * hp;
+
+						accumulatedDmgSinceSample += dmgApplied;
 						accumulatedKills += actualKill;
 
-						// Grade-based rewards
+						// Reward Logic (1:1 ItemDropManager Sync)
 						float finalDropChance = GameUtils.GetDropRateByGrade(gradeIndex, dropCtx);
-						float expPerKill = GameUtils.GetExpByGrade(gradeIndex, expSettings);
-						if (isEliteTarget) expPerKill *= _eliteExpMultiplier;
+						float expBase = GameUtils.GetExpByGrade(gradeIndex, expSettings);
+						float expMult = GetFinalValueSim("PlayerShip", "Passive_ExperienceMult", 1.0f, activeUpgrades);
 
-						// [V2.0] 인게임 드롭 로직 동기화:
-						// 1) 1차 드롭 체크: 확률적 성공/실패 판정 (엘리트는 100% 드롭)
-						// 2) 아이템 경쟁: XP가 뽑힐 확률 (it_exp의 weight / 전체 드롭풀)
-						float didDrop = isEliteTarget ? 1f : ((UnityEngine.Random.value <= finalDropChance) ? 1f : 0f);
-						const float XP_COMPETITION_RATIO = 0.35f;
+						int dropPoolSize = 2 + (startingScenario.SpawnPattern?.Split(',').Length ?? 0);
+						float competitionRatio = 1.0f / Mathf.Max(1, dropPoolSize);
+						float didDropNormal = (UnityEngine.Random.value <= finalDropChance) ? 1f : 0f;
 
-						// [V1.8 SYNC] 플레이어 패시브 경험치 배율 적용 및 인게임 정수 형변환(Rounding/Cast) 재현
-						float expMultBody = GetFinalValueSim("PlayerShip", "Passive_ExperienceMult", 1.0f, activeUpgrades);
-						int roundedExpBase = Mathf.RoundToInt(expPerKill);
-						int finalIntExp = (int)(roundedExpBase * expMultBody);
-						accumulatedExp += actualKill * didDrop * XP_COMPETITION_RATIO * finalIntExp;
+						float expThisHit = 0f;
+						if (isEliteTarget)
+						{
+							// 1 Elite (100% Drop) + N Normal kills (Probabilistic)
+							expThisHit += (expBase * _eliteExpMultiplier) * competitionRatio * expMult;
+							if (actualKill > 1f)
+								expThisHit += (actualKill - 1f) * didDropNormal * competitionRatio * expBase * expMult;
+							isEliteTick = false;
+						}
+						else
+						{
+							expThisHit = actualKill * didDropNormal * competitionRatio * expBase * expMult;
+						}
+
+						float pickupRange = GetFinalValueSim("PlayerShip", "PickupRange", 3.0f, activeUpgrades);
+						float collectEff = Mathf.Clamp(pickupRange / 10f, 0.6f, 1.0f);
+						accumulatedExp += expThisHit * collectEff;
 
 						timer -= rel;
-						if (isEliteTarget) isEliteTick = false;
 					}
 				}
 
@@ -1423,18 +1502,62 @@ public class BalanceSimulatorWindow : EditorWindow
 				ApplyAutomaticUpgrade(activeUpgrades, activeExtraWeapons, currentLevel, simPool, simTime, currentDensity, hp);
 				RecalculateAllStats();
 			}
+			// [Survival Pressure Check]
+			if (!isDead)
+			{
+				float unitDiameter = _unitPhysicalRadius * 2f;
+				float physicalLimit = (_playAreaSize * _playAreaSize) / (unitDiameter * unitDiameter);
+
+				// [V2.1 PHYSICS SYNC] 밀집도는 물리적 한계를 넘을 수 없으며, 한계 도달 시 압박 시작
+				currentDensity = Mathf.Min(currentDensity, physicalLimit);
+
+				// [V2.2 MANUAL SYNC] 사용자가 직접 입력한 절대 마릿수(Threshold)를 넘으면 사망 압박 시작
+				if (currentDensity >= _pressureOffset)
+				{
+					currentPressureTime += Time.fixedDeltaTime;
+					if (currentPressureTime >= _maxSurvivalTime)
+					{
+						isDead = true;
+						_deathTime = simTime;
+						_deathStepIdx = sampleIdx;
+					}
+				}
+				else
+				{
+					currentPressureTime = 0f;
+				}
+			}
+
 			if (sampleIdx <= SIM_STEPS && simTime >= sampleIdx * stepTime)
 			{
-				_simEnemyHPs[sampleIdx] = hp;
-				_simDensities[sampleIdx] = currentDensity;
-				_simMaxAlives[sampleIdx] = hordeRule.MaxAlive;
-				_simLevels[sampleIdx] = currentLevel;
-				_simTotalKills[sampleIdx] = accumulatedKills;
+				if (isDead && sampleIdx > _deathStepIdx)
+				{
+					// Flatline after death
+					_simEnemyHPs[sampleIdx] = _simEnemyHPs[_deathStepIdx];
+					_simDensities[sampleIdx] = _simDensities[_deathStepIdx];
+					_simMaxAlives[sampleIdx] = _simMaxAlives[_deathStepIdx];
+					_simLevels[sampleIdx] = _simLevels[_deathStepIdx];
+					_simTotalKills[sampleIdx] = _simTotalKills[_deathStepIdx];
+					_simPlayerPowers[sampleIdx] = 0f;
+					_simExpectedPowers[sampleIdx] = _simExpectedPowers[_deathStepIdx];
+					_simPotentialPowers[sampleIdx] = _simPotentialPowers[_deathStepIdx];
+				}
+				else
+				{
+					_simEnemyHPs[sampleIdx] = hp;
+					_simDensities[sampleIdx] = currentDensity;
+					_simMaxAlives[sampleIdx] = hordeRule.MaxAlive;
+					_simLevels[sampleIdx] = currentLevel;
+					_simTotalKills[sampleIdx] = accumulatedKills;
 
-				// [V1.8] 실질 DPS: 샘플 간 누적 데미지를 샘플 시간으로 나눈 '평균' DPS
-				_simPlayerPowers[sampleIdx] = accumulatedDmgSinceSample / stepTime;
-				// [V1.8] 기대 DPS (이론적/부드러움)
-				_simExpectedPowers[sampleIdx] = GetTotalDPS(activeUpgrades, activeExtraWeapons, hordeRule.MaxAlive, hp, true);
+					_simPlayerPowers[sampleIdx] = accumulatedDmgSinceSample / stepTime;
+
+					// [V2.5 FIX] Expect DPS: 현재 밀집도(currentDensity) 기준의 이론상 적중률 화력
+					_simExpectedPowers[sampleIdx] = GetTotalDPS(activeUpgrades, activeExtraWeapons, currentDensity, hp, true);
+
+					// [V2.5] Potential DPS: 적이 꽉 차 있을 때(Max Capacity)의 이론상 최대 화력
+					_simPotentialPowers[sampleIdx] = GetTotalDPS(activeUpgrades, activeExtraWeapons, (float)_potentialTargetDensity, hp, true);
+				}
 
 				accumulatedDmgSinceSample = 0f;
 				accumulatedKillsSinceSample = 0f;
@@ -1470,9 +1593,13 @@ public class BalanceSimulatorWindow : EditorWindow
 
 	private void UpdateInspectUpgradeSnapshot(int stepIdx)
 	{
+		if (_upgrades == null || _inspectUps == null || _inspectExtraWeapons == null || _simLevels == null || _upgradeTimes == null || _upgradeHistory == null) return;
+		if (stepIdx < 0 || stepIdx >= _simLevels.Length) return;
+
 		_inspectUps.Clear();
 		_inspectExtraWeapons.Clear();
 		_inspectPool = new List<UpgradeBrief>(_upgrades.Where(u => u.TargetType == "Ship" || u.TargetType == "Global"));
+
 
 		int level = (int)_simLevels[stepIdx];
 		float simTime = stepIdx * (_testDuration / SIM_STEPS);
@@ -1492,11 +1619,11 @@ public class BalanceSimulatorWindow : EditorWindow
 				if (!_inspectUps.ContainsKey(upgrade.ID)) _inspectUps[upgrade.ID] = 0;
 				_inspectUps[upgrade.ID]++;
 
-				if (upgrade.TargetType == "Weapon")
+				if (upgrade.TargetType == "Weapon" && _inspectUps[upgrade.ID] == 1)
 				{
 					string weaponID = upgrade.Attribute;
 					int wIdx = _additionalWeapons.FindIndex(w => w.ID == weaponID);
-					if (wIdx >= 0)
+					if (wIdx >= 0 && !_inspectExtraWeapons.Contains(wIdx + 1))
 					{
 						_inspectExtraWeapons.Add(wIdx + 1);
 						var newUps = _upgrades.Where(u => u.TargetType == weaponID).ToList();
@@ -1562,55 +1689,52 @@ public class BalanceSimulatorWindow : EditorWindow
 		// --- 순수 데이터 기반 스코어링 엔진 (Pure Data-Driven Engine) ---
 		UpgradeBrief selected = default;
 		float bestScore = -1f;
-		float currentDPS = GetTotalDPS(ups, extraWeapons, density, hp);
+		// [V2.5] 업그레이드 AI 결정 시, '현재 밀집도'가 아닌 'Potential Target' 기준의 포텐셜로 판단
+		float currentDPS = GetTotalDPS(ups, extraWeapons, (float)_potentialTargetDensity, hp, true);
 		float safetyCurrentDPS = Mathf.Max(0.001f, currentDPS);
 
 		foreach (var c in candidates)
 		{
-			float score = 1.0f; // 기본 점수 (변화 없음)
+			float score = 1.0f;
 
-			if (c.TargetType == "Weapon")
+			// 가상 적용 (Ups)
+			if (!ups.ContainsKey(c.ID)) ups[c.ID] = 0;
+			ups[c.ID]++;
+
+			// 가상 적용 (ExtraWeapons - 무기 신규 해금 시에만)
+			bool addedToExtra = false;
+			if (c.TargetType == "Weapon" && ups[c.ID] == 1)
 			{
-				// [V2.2] 새 무기 슬롯 제한 (Optimal 모드: 사용자 설정값 적용)
-				if (extraWeapons.Count >= _maxOptimalWeapons)
+				int wIdx = _additionalWeapons.FindIndex(w => w.ID == c.Attribute);
+				if (wIdx >= 0 && !extraWeapons.Contains(wIdx + 1))
 				{
-					score = 0f;
-				}
-				else
-				{
-					string weaponID = c.Attribute;
-					int wIdx = _additionalWeapons.FindIndex(w => w.ID == weaponID);
-					if (wIdx >= 0)
-					{
-						extraWeapons.Add(wIdx + 1);
-						float testDPS = GetTotalDPS(ups, extraWeapons, density, hp);
-						extraWeapons.RemoveAt(extraWeapons.Count - 1);
-						score = testDPS / safetyCurrentDPS;
-					}
+					extraWeapons.Add(wIdx + 1);
+					addedToExtra = true;
 				}
 			}
-			else
-			{
-				if (!ups.ContainsKey(c.ID)) ups[c.ID] = 0;
-				ups[c.ID]++;
-				float testDPS = GetTotalDPS(ups, extraWeapons, density, hp);
-				ups[c.ID]--;
-				if (ups[c.ID] == 0) ups.Remove(c.ID);
 
-				score = testDPS / safetyCurrentDPS;
-			}
+			// 점수 계산 (DPS 기댓값 비율 - Potential Target 기준)
+			float testDPS = GetTotalDPS(ups, extraWeapons, (float)_potentialTargetDensity, hp, true);
+			score = testDPS / safetyCurrentDPS;
 
-			// [V1.9] 현재 시점의 효율을 기반으로 최선해 선택
+			// 원복
+			if (addedToExtra) extraWeapons.RemoveAt(extraWeapons.Count - 1);
+			ups[c.ID]--;
+			if (ups[c.ID] == 0) ups.Remove(c.ID);
+
+			// 최선해 갱신 (V1.9)
 			if (score > bestScore + 0.0001f)
 			{
 				bestScore = score;
 				selected = c;
 			}
-			else if (Mathf.Approximately(score, bestScore) && UnityEngine.Random.value > 0.5)
+			else if (Mathf.Approximately(score, bestScore) && UnityEngine.Random.value > 0.5f)
 			{
 				selected = c;
 			}
 		}
+
+
 
 		// 최적(Optimal) 모드: 3장 중 최선의 효율을 선택하되, 꽝(score 1.0)만 있다면 그 중 무작위로 하나 강제 습득
 		if (string.IsNullOrEmpty(selected.ID)) return;
@@ -1632,6 +1756,8 @@ public class BalanceSimulatorWindow : EditorWindow
 		if (!ups.ContainsKey(selected.ID)) ups[selected.ID] = 0;
 		ups[selected.ID]++;
 
+
+
 		// 만렙 제거
 		if (ups[selected.ID] >= selected.MaxLevel)
 		{
@@ -1643,7 +1769,7 @@ public class BalanceSimulatorWindow : EditorWindow
 		{
 			string weaponID = selected.Attribute;
 			int wIdxInBrief = _additionalWeapons.FindIndex(w => w.ID == weaponID);
-			if (wIdxInBrief >= 0)
+			if (wIdxInBrief >= 0 && !extraWeapons.Contains(wIdxInBrief + 1))
 			{
 				extraWeapons.Add(wIdxInBrief + 1);
 				var newUps = _upgrades.Where(u => u.TargetType == weaponID).ToList();
@@ -1651,11 +1777,7 @@ public class BalanceSimulatorWindow : EditorWindow
 			}
 		}
 
-		// 배타적 그룹 처리
-		if (!string.IsNullOrEmpty(selected.GroupID))
-		{
-			pool.RemoveAll(u => u.GroupID == selected.GroupID && u.ID != selected.ID);
-		}
+		// TODO: 배타적 그룹 처리 (JSON에서 GroupID 미사용으로 인해 비활성화)
 	}
 
 	private float GetFinalValueSim(string type, string attr, float baseVal, Dictionary<string, int> ups)
@@ -1667,36 +1789,51 @@ public class BalanceSimulatorWindow : EditorWindow
 		foreach (var up in _upgrades)
 		{
 			if (!ups.ContainsKey(up.ID)) continue;
-			int lv = ups[up.ID];
+			int currentLevel = ups[up.ID];
+			if (currentLevel <= 0 || up.Levels == null) continue;
 
-			bool isGlobalPassive = up.Attribute.StartsWith("Passive_");
+			bool isGlobalPassive = !string.IsNullOrEmpty(up.Attribute) && up.Attribute.StartsWith("Passive_");
 			if (up.TargetType != type && !isGlobalPassive) continue;
 
-			bool isMatch = false;
-			if (attr == "ReloadTime") isMatch = (up.Attribute == "ReloadTime" || up.Attribute == "Passive_ReloadMult");
-			else if (attr == "DashCooldown") isMatch = (up.Attribute == "Passive_DashCooldown");
-			else if (attr == "Damage") isMatch = (up.Attribute == "Damage" || up.Attribute == "Passive_DamageMult");
-			else if (attr == "Amount") isMatch = (up.Attribute == "Amount" || up.Attribute == "Passive_AmountBonus");
-			else if (attr == "Range") isMatch = (up.Attribute == "Range" || up.Attribute == "Passive_AreaMult");
-			else if (attr == "Passive_ExperienceMult") isMatch = (up.Attribute == "Passive_ExperienceMult");
-			else isMatch = (up.Attribute == attr);
-
-			if (!isMatch) continue;
-
-			if (up.IsPercentage)
+			for (int lvIdx = 0; lvIdx < currentLevel && lvIdx < up.Levels.Count; lvIdx++)
 			{
-				if (up.BaseAmount < 0)
+				var lvlEffect = up.Levels[lvIdx];
+				if (lvlEffect.Stats == null) continue;
+
+				foreach (var statKvp in lvlEffect.Stats)
 				{
-					totalHaste += (Mathf.Abs(up.BaseAmount) / 100f) * lv;
+					string statKey = statKvp.Key;
+					string valStr = statKvp.Value;
+
+					bool isMatch = false;
+					if (attr == "ReloadTime") isMatch = (statKey == "ReloadTime" || statKey == "Passive_ReloadMult");
+					else if (attr == "DashCooldown") isMatch = (statKey == "Passive_DashCooldown");
+					else if (attr == "Damage") isMatch = (statKey == "Damage" || statKey == "Passive_DamageMult");
+					else if (attr == "Amount") isMatch = (statKey == "Amount" || statKey == "Passive_AmountBonus");
+					else if (attr == "Range") isMatch = (statKey == "Range" || statKey == "Passive_AreaMult");
+					else if (attr == "Passive_ExperienceMult") isMatch = (statKey == "Passive_ExperienceMult");
+					else if (attr == "Passive_LuckBonus") isMatch = (statKey == "Passive_LuckBonus");
+					else if (attr == "Passive_CritDamageMult") isMatch = (statKey == "Passive_CritDamageMult");
+					else isMatch = (statKey == attr);
+
+					if (!isMatch) continue;
+
+					bool isPerc = valStr.EndsWith("%");
+					float amount = 0f;
+					float.TryParse(valStr.Replace("%", ""), out amount);
+
+					if (isPerc)
+					{
+						if (amount < 0)
+							totalHaste += Mathf.Abs(amount) / 100f;
+						else
+							totalPositiveMod += amount / 100f;
+					}
+					else
+					{
+						directAdd += amount;
+					}
 				}
-				else
-				{
-					totalPositiveMod += (up.BaseAmount / 100f) * lv;
-				}
-			}
-			else
-			{
-				directAdd += up.BaseAmount * lv;
 			}
 		}
 

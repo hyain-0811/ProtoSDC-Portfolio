@@ -694,7 +694,7 @@ public class EnemyController : MonoBehaviour, IDamageable
 			return;
 
 		// [BALANCE] 통합 데미지 로드 (v1.8)
-		Debug.Log($"[BALANCE] Time: {Time.time:F2}, [DMG] Dmg: {damage:F1}, Enemy: {_enemyData.ID}, HP: {(_currentHealth - damage):F1}");
+		// Debug.Log($"[BALANCE] Time: {Time.time:F2}, [DMG] Dmg: {damage:F1}, Enemy: {_enemyData.ID}, HP: {(_currentHealth - damage):F1}");
 
 		_currentHealth -= damage;
 

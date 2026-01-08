@@ -87,6 +87,10 @@ public class DataManager : Singleton<DataManager>
 	private SpriteAtlas _loadedIconAtlas;
 	private Dictionary<string, GameObject> _prefabCache = new Dictionary<string, GameObject>();
 	private Dictionary<string, AudioClip> _audioCache = new Dictionary<string, AudioClip>();
+
+	// JSON 텍스트 캐시
+	private string _upgradeJsonText;
+	[SerializeField] private string _upgradeJsonAddress = "Json/UpgradeData.json";
 	#endregion
 
 	#region Generic Cache Methods
@@ -143,7 +147,7 @@ public class DataManager : Singleton<DataManager>
 		await LoadDataAsync<ProjectileData>(_projectileInfo, PostProcessProjectile);
 		await LoadDataAsync<StageData>(_stageInfo);
 		_scenarioDataList = await LoadListDataAsync<ScenarioData>(_scenarioInfo);
-		_upgradeDataList = await LoadListDataAsync<UpgradeData>(_upgradeDataInfo);
+
 		await LoadDataAsync<AudioLibraryData>(_audioLibraryInfo);
 
 		await LoadTraitDataAsync(_sideTurretTraitInfo, "SideTurret");
@@ -158,6 +162,8 @@ public class DataManager : Singleton<DataManager>
 		await LoadAchievementDataAsync();
 
 		await LoadProjectileParamsAsync(); // New Load Call
+		if (!string.IsNullOrEmpty(_upgradeJsonAddress))
+			_upgradeJsonText = await LoadJsonTextAsync(_upgradeJsonAddress); // 심플하게 한줄로 처리
 
 		await LoadIconSpritesAsync();
 		await PreloadAllAssetsAsync();
@@ -666,6 +672,34 @@ public class DataManager : Singleton<DataManager>
 		// Fallback: If not a key, maybe it's raw JSON?
 		// Or just return the string as is (Behaviors will try to parse it).
 		return key;
+	}
+	#endregion
+
+	#region JSON Text Loading
+	/// <summary>
+	/// 캐싱된 Upgrade JSON 텍스트를 반환합니다.
+	/// </summary>
+	public string GetUpgradeJsonText() => _upgradeJsonText;
+
+	/// <summary>
+	/// Addressable 주소로 JSON 텍스트를 로드합니다.
+	/// </summary>
+	private async Task<string> LoadJsonTextAsync(string address)
+	{
+		if (string.IsNullOrEmpty(address)) return null;
+
+		var handle = Addressables.LoadAssetAsync<TextAsset>(address);
+		await handle.Task;
+
+		if (handle.Status != AsyncOperationStatus.Succeeded)
+		{
+			Debug.LogWarning($"DataManager: JSON file not found at '{address}'.");
+			return null;
+		}
+
+		string text = handle.Result.text;
+		Addressables.Release(handle);
+		return text;
 	}
 	#endregion
 }
