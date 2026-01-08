@@ -38,7 +38,7 @@ Assets/
 ---
 
 ## 2. 밸런스 분석기 (Real-time Simulation)
-![Balance Analyzer](docs/밸런스시뮬레이터.png)
+![Balance Analyzer](docs/balance_analyzer.png)
 상용 수준의 복잡한 수치 변화를 빌드 없이 에디터에서 즉시 검증하는 **전용 시뮬레이션 도구**입니다.
 
 - **구현 특징**: 수만 건의 전투 루프를 1초 내에 정적 연산하여 DPS 추이 및 적 HP 성장 곡선을 시각화.
@@ -120,6 +120,7 @@ Assets/
 *   **Localization**: `QuestController` 내 일부 하드코딩된 한국어 문자열을 통합 Localization 테이블로 이관 예정.
 *   **Performance**: 투사체 JSON 파싱 비용을 줄이기 위해 오브젝트 풀링 시점에 파라미터 캐싱 구조 도입 준비 중.
 *   **Refactoring**: `EnemyController` 내 잔존하는 분기문을 완전한 상태 패턴(State Pattern) 클래스로 분리하여 가독성 강화 예정.
+
 
 
 
