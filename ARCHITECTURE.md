@@ -1,49 +1,58 @@
-# 시스템 설계 상세
+# 시스템 아키텍처 명세 (Architecture Specification)
 
-이 문서는 구현된 핵심 시스템 로직과 아키텍처 구성을 설명합니다.
-
----
-
-## 1. 초기화 시퀀스 및 시스템 제어
-
-유니티 엔진의 실행 순서 문제를 방지하기 위해 중앙 제어 방식의 초기화 프로세스를 사용합니다.
-
-- **진입점(Boot Scene)**: 게임 시작 시 가장 먼저 `Boot` 씬을 거치며 전역 관리자인 `CoreManager`를 생성함.
-- **수동 초기화**: `CoreManager`는 미리 약속된 순서에 따라 하위 매니저들을 깨움.
-    - 데이터/저장/설정 등 기반 시스템 우선 로드.
-    - 사운드/입력/씬 전환 매니저 등 기반 인프라 로드.
-    - 인게임 콘텐츠를 다루는 퀘스트/시나리오 관리자 로드.
-- **예외 처리**: 각 단계별 오류 체크를 통해 초기화 실패 시 즉각 원인 파악이 가능한 구조임.
-- **마무리**: 모든 하위 시스템이 문제없이 준비됐음을 확인한 뒤 타이틀 화면으로 넘깁니다.
+본 문서는 프로젝트의 핵심 아키텍처 설계와 각 시스템 간의 상호작용 구조를 상세히 기술합니다.
 
 ---
 
-## 2. 에셋 관리 및 메모리 최적화
+## 1. 전역 생명주기 제어 (System Lifecycle)
 
-**Addressables** 시스템을 활용하여 리소스 점유율을 관리하고 성능을 유지합니다.
+유니티 엔진의 불확정적인 실행 순서를 제어하고, 초기화 레이스 컨디션을 원천 차단하기 위해 **중앙 집중형 부트스트래핑(Bootstrapping)** 구조를 채택했습니다.
 
-- **데이터 주도 로딩**: CSV 시트의 에셋 주소를 참조하여 비동기로 로드하므로 코드 수정 없이 에셋 교체가 가능함.
-- **제네릭 데이터 캐시**: 동일 데이터의 중복 로드를 방지하기 위해 타입별 캐시 레이어를 운영함.
-- **참조 관리 및 GC**: 에셋 미사용 시점에서 참조 카운트를 즉시 낮추며, 씬 전환 시 강제 가비지 컬렉터 작업을 통해 메모리 파편화를 방지함.
-
----
-
-## 3. 안정적인 씬 전환 제어
-
-- **이벤트 버스 정리**: 씬 전환 시 `EventBus`를 초기화하여 리스너가 메모리에 남지 않도록 처리함.
-- **동기화 로딩 화면**: 다음 씬이 백그라운드에서 로드되는 동안 로딩 UI를 유지하고, 새로운 씬의 `SimpleInitializer`가 준비 보고를 친 후에야 화면을 활성화함.
+*   **진입점(Entry Point)**: `Boot` 씬에서 `CoreManager`를 생성하며 모든 시스템을 수동으로 깨움.
+*   **초기화 순서**:
+    1.  `DataManager` (CSV/JSON 기반 기반 데이터 로드)
+    2.  `SaveDataManager` (로컬 저장소 복구)
+    3.  `SceneTransitionManager` (글로벌 씬 제어 준비)
+    4.  `AchievementManager` (전역 업적 시스템 초기화)
+*   **📁 노출 파일**: [CoreManager.cs](Assets/_Scripts/Common/Managers/CoreManager.cs), [SaveDataManager.cs](Assets/_Scripts/Common/Managers/SaveDataManager.cs), [SceneTransitionManager.cs](Assets/_Scripts/Common/Managers/SceneTransitionManager.cs)
 
 ---
 
-## 4. UI 디자인 시스템 및 다국어 구조
+## 2. 데이터 구동형 파이프라인 (Data-Driven Pipeline)
 
-디자인 일관성 및 다국어 대응을 위한 파이프라인입니다.
+하드코딩을 배제하고 모든 게임 수치와 리소스를 외부 시트에서 관리하며, 비동기 로딩을 통해 런타임 성능을 확보합니다.
 
-- **통합 디자인 토큰**: 유니티 에디터에서 관리하는 색상/폰트 등의 디자인 데이터를 UI 컴포넌트들이 실시간으로 읽음.
-- **키(Key) 기반 다국어**: 텍스트를 소스 코드에 박지 않고 고유 키로 관리. 기획자가 엑셀 파일만 고쳐도 전 세계 언어를 바로 반영할 수 있음.
+*   **통합 데이터 액세스**: `DataManager`를 통해 CSV/JSON 데이터를 통합적으로 읽고 캐싱하며, 제네릭 DTO를 활용해 타입 안전성을 확보함.
+*   **에셋 관리**: `Addressables` 시스템과 연동하여 리소스 로드/해제를 관리함.
+*   **📁 노출 파일**: [DataManager.cs](Assets/_Scripts/Common/Managers/DataManager.cs)
 
-📁 [ThemeManager.cs](Assets/_Scripts/UI/ThemeSystem/ThemeManager.cs), [UIThemeBinder.cs](Assets/_Scripts/UI/ThemeSystem/UIThemeBinder.cs)
+---
 
+## 3. 비결합형 이벤트 아키텍처 (Pub/Sub)
 
-### 상태 기반 퀘스트 시퀀스 엔진
-호위/수리 등 단계적 퀘스트를 꼬임 없이 관리하기 위한 엔진입니다. 각 단계 완료 후 상태 변화를 `EventBus`로 전파하여 UI와 사운드 등이 즉각 연동되도록 설계함.
+시스템 간 직접 참조(Direct Reference)를 차단하여 결합도를 낮추고, 확장성을 극대화한 통신 구조입니다.
+
+*   **전역 이벤트 버스**: `EventBus`를 통해 `Enemy.Death`, `Weapon.Fired` 등의 구조체 이벤트를 발행하고 구독함.
+*   **안정성**: 씬 전환 시 구독 자동 해지 및 예외 처리 로직이 포함됨.
+*   **📁 노출 파일**: [EventBus.cs](Assets/_Scripts/Common/Core/EventBus.cs), [GameEvents.cs](Assets/_Scripts/Common/Core/GameEvents.cs)
+
+---
+
+## 4. 컴포지션 기반 개체 제어 (Composition-based Core)
+
+거대 상속 구조를 지양하고, 독립적인 행동 모듈(Behavior)을 조립하여 콘텐츠를 확장하는 구조입니다.
+
+*   **AI 프레임워크**: `EnemyController`는 `BehaviorBase`를 상속받은 이동/공격 모듈들을 부착하여 기믹을 완성함.
+*   **투사체 엔진**: 이동 로직과 충돌 로직을 분리(`ProjectileBehaviorFactory`)하여 다양한 무기 효과를 즉시 조합함.
+*   **미션 엔진**: `QuestController`를 통해 단계별 상태 전이를 관리하며 전역 이벤트와 연동됨.
+*   **📁 노출 파일**: [EnemyController.cs](Assets/_Scripts/GamePlay/Entities/EnemyController.cs), [ProjectileController.cs](Assets/_Scripts/GamePlay/Entities/ProjectileController.cs), [ProjectileBehaviorFactory.cs](Assets/_Scripts/GamePlay/Entities/ProjectileBehaviors/ProjectileBehaviorFactory.cs), [QuestController.cs](Assets/_Scripts/GamePlay/Managers/QuestController.cs)
+
+---
+
+## 5. 생산성 및 디자인 시스템 (Productivity Tools)
+
+개발 공정을 자동화하고 데이터 수정을 시각적으로 검증하는 커스텀 에디터 도구입니다.
+
+*   **도구화 역량**: `BalanceSimulatorWindow`를 통한 초당 연산 물리 시뮬레이션 및 데이터 시나리오 검증.
+*   **디자인 통합**: `ThemeManager`를 통해 테마 전환과 현지화를 결합하여 UI 대량 수정 업무를 효율화함.
+*   **📁 노출 파일**: [BalanceSimulatorWindow.cs](Assets/Editor/BalanceSimulator/BalanceSimulatorWindow.cs), [ThemeManager.cs](Assets/_Scripts/UI/ThemeSystem/ThemeManager.cs), [UIThemeBinder.cs](Assets/_Scripts/UI/ThemeSystem/UIThemeBinder.cs), [SimpleMCPServer.cs](Assets/Editor/SimpleMCP/SimpleMCPServer.cs)
