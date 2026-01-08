@@ -8,16 +8,6 @@
 
 유니티 엔진의 불확정적인 실행 순서를 제어하고, 초기화 레이스 컨디션을 원천 차단하기 위해 **중앙 집중형 부트스트래핑(Bootstrapping)** 구조를 채택했습니다.
 
-```mermaid
-graph TD
-    A["Boot Scene (Entry Point)"] --> B["CoreManager.Awake()"]
-    B --> C["Initialization Task List"]
-    C --> D["DataManager (CSV/JSON Load)"]
-    D --> E["SaveDataManager (Local Data)"]
-    E --> F["SceneTransitionManager (Title Scene)"]
-    F --> G["Game Ready"]
-```
-
 - **진입점(Boot Scene)**: 게임 실행 시 가장 먼저 `Boot` 씬을 거치며 전역 관리자인 `CoreManager`를 생성함.
 - **수동 초기화**: `CoreManager`는 미리 약속된 순서에 따라 하위 매니저들을 깨우며, 의존성이 복잡한 매니저 간의 초기화 순서를 엄격히 제어함.
 - **예외 처리**: `Debug.Assert`를 통한 의존성 강제 및 런타임 지연 초기화 금지 정책 적용.
@@ -29,21 +19,6 @@ graph TD
 ## 2. 비결합형 이벤트 아키텍처 (Pub/Sub Flow)
 
 시스템 간 직접 참조(Direct Reference)를 차단하여 결합도를 낮추고, 확장성을 극대화한 통신 구조입니다.
-
-```mermaid
-sequenceDiagram
-    participant P as Player/Entity
-    participant E as EventBus (Generic)
-    participant U as UI System
-    participant S as Sound System
-    participant A as Achievement System
-
-    P->>E: Publish<Player.LevelUp>(data)
-    Note over E: Invoke Matching Actions
-    E-->>U: OnLevelUp(UI Update)
-    E-->>S: PlayLevelUpSound()
-    E-->>A: CheckAchievementCondition()
-```
 
 - **안정성**: 씬 전환 시 `EventBus`의 구독 리스트를 자동 정리하여 메모리 누수를 방지함.
 - **유연성**: 발행자는 구독자가 누구인지 몰라도 되며, 새로운 시스템 추가 시 기존 로직 수정 없이 이벤트만 구독하면 즉각 반응함.
@@ -78,5 +53,5 @@ sequenceDiagram
 
 ## 🛠️ 알려진 설계적 제약 및 개선 방향 (Known Issues)
 
-*   **Localization 통합**: `QuestController.cs` 등의 하드코딩된 문자열을 Unity Localization Table로 이관하여 글로벌 대응력 확보 예정.
+*   **Localization 통합**: 하드코딩된 한국어 문자열을 Unity Localization Table로 이관하여 글로벌 대응력 확보 예정.
 *   **성능 최적화**: 고빈도 생성되는 투사체의 JSON 파싱 비용을 줄이기 위해, 오브젝트 풀링 시점에 파라미터를 프리캐싱하는 데이터 캐시 구조 도입 준비 중.
