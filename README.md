@@ -32,8 +32,6 @@ Assets/
 - **기능**: 씬 하이러키 분석, 컴포넌트 프로퍼티 수정, 에러 로그 기반 디버깅 보조
 - **명세**: JSON 통신 및 에디터 타임 비동기 서버
 
-📁 [SimpleMCPServer.cs](Assets/Editor/SimpleMCP/SimpleMCPServer.cs)
-
 ---
 
 ## 2. 밸런스 분석기
@@ -41,8 +39,6 @@ Assets/
 - **특징**: 전투 루프 정적 연산, DPS 추이 및 HP 성장 곡선 데이터 산출
 - **기능**: 업그레이드 항목별 수치 기반 데이터 밸런스 검증
 - **명세**: EditorWindow 확장 및 수치 연산 엔진
-
-📁 [BalanceSimulatorWindow.cs](Assets/Editor/BalanceSimulator/BalanceSimulatorWindow.cs)
 
 ---
 
