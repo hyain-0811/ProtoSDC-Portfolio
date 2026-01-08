@@ -126,10 +126,3 @@ EventBus.Subscribe<Weapon.Fired>(PlayFireSound);
 
 📁 [QuestController.cs](Assets/_Scripts/GamePlay/Managers/QuestController.cs)
 
----
-
-## 10. 스킬 트리 자동 레이아웃 알고리즘
-
-스킬 관계 데이터만으로 UI 좌표와 연결선을 자동 생성해주는 로직입니다. **DFS(깊이 우선 탐색)**를 활용해 트리가 무거워져도 레이아웃이 깨지지 않게 설계했습니다.
-
-📁 [SkillTreeManager.cs](Assets/_Scripts/Common/Managers/SkillTreeManager.cs)
