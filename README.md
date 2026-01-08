@@ -60,13 +60,14 @@ Assets/
 
 ---
 
-## 3. Engineering Standard & Production Completeness (✨ 신규 추가)
+## 3. Engineering Standard & Production Completeness
 
-"기초가 없으면 혁신도 없다"는 철학으로 게임의 전반적인 기능을 상용 수준으로 정돈했습니다. 빠져있으면 전문성이 모호해 보일 수 있는 '필수 기본기'들을 확실히 구축했음을 증명합니다.
+상용 게임 수준의 안정성과 확장성을 확보하기 위해 구축된 기반 시스템입니다. 시스템 간의 레이스 컨디션을 방지하고, 글로벌 런칭을 고려한 파이프라인을 포함합니다.
 
 ### 주요 시스템
-* **Core Foundation:** 중앙 부트스트랩(`CoreManager`), 비동기 씬 트랜지션, 리소스 수명 주기 관리.
-* **Production Feature:** 전역 다국어 지원(`Localization`), 정교한 퀘스트 엔진, 알고리즘 기반 스킬 트리(`DFS`), 슬롯 기반 저장 시스템.
+* **Core Foundation:** 중앙 부트스트랩(`CoreManager`), 비동기 씬 트랜지션, 리소스 수명 주기 관리
+* **Global Localization:** `Unity Localization`을 기반으로 한 키(Key) 방식 다국어 관리 및 데이터 시트 연동
+* **In-Game Systems:** 공간 트리거 퀘스트 엔진, 알고리즘 기반 스킬 트리(`DFS`), 슬롯 기반 JSON 저장 시스템
 
 > 📖 상세한 설계 다이어그램과 깊이 있는 기술 분석은 **[ARCHITECTURE.md](ARCHITECTURE.md)**에서 확인하실 수 있습니다.
 
@@ -142,3 +143,19 @@ ScriptableObject 기반으로 UI 룩앤필을 중앙에서 제어하는 시스�
 * **제네릭 파이프라인:** 타입별 중복 코드 없이 다양한 데이터 타입 처리
 
 📁 **관련 파일:** [`DataManager.cs`](Assets/_Scripts/Common/Managers/DataManager.cs)
+
+---
+
+## 9. Spatial Quest Engine
+
+상태 머신과 공간 트리거를 결합하여 배달, 수리, 호위, 점령 4종의 퀘스트를 구현했습니다. 데이터 시트만으로 새로운 퀘스트 시퀀스를 구성할 수 있는 유연한 구조를 가지고 있습니다.
+
+📁 **관련 파일:** [`QuestController.cs`](Assets/_Scripts/GamePlay/Managers/QuestController.cs)
+
+---
+
+## 10. Algorithmic Skill Tree (DFS Layout)
+
+재귀적 **DFS(깊이 우선 탐색)** 알고리즘을 활용한 동적 스킬 트리 레이아웃 시스템입니다. 노드 간의 관계 데이터만으로 UI와 연결선을 자동으로 생성합니다.
+
+📁 **관련 파일:** [`SkillTreeManager.cs`](Assets/_Scripts/Common/Managers/SkillTreeManager.cs)
