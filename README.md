@@ -1,7 +1,5 @@
-# Space Debris Collectors: 핵심 시스템 기록
-
-1인 개발 프로젝트 'Space Debris Collectors'에서 구현한 주요 모듈을 선별하여 정리한 저장소입니다.
-단순 기능 구현보다는 라이브 서비스 및 유지보수 효율을 고려한 **코드 설계**, **데이터 기반 확장성**, **개발 자동화 도구** 구현에 집중했습니다.
+# Space Debris Collectors: 핵심 시스템본 저장소는 1인 개발 프로젝트 'Space Debris Collectors'에서 구현한 주요 시스템 소스 코드를 정리한 공간입니다.
+**데이터 기반 설계**, **아키텍처 확장성**, **개발 자동화 도구** 구현 내용을 포함하고 있습니다.
 
 - **개발 기간**: 2024.10 ~ 2025.01 (2.5개월)
 - **프로젝트 규모**: 약 170여 개의 스크립트 중 주요 로직 선별
@@ -55,7 +53,7 @@ Assets/
 
 ## 3. 통합 테마 시스템 및 다국어 파이프라인
 
-상용 게임 수준의 디자인 일관성을 유지하고, 해외 출시 확장성을 고려해 구축한 시스템입니다.
+디자인 일관성 유지와 다국어 확장을 위한 시스템입니다.
 
 | | | |
 |:---:|:---:|:---:|
@@ -63,7 +61,7 @@ Assets/
 | ![테마 4](docs/theme4.png) | ![테마 5](docs/theme5.png) | |
 
 - **UI 테마 매니저**: 색상, 폰트, 스프라이트 등 디자인 요소를 데이터 시트에서 일괄 관리함. 런타임에 데이터만 바꾸면 전체 UI 룩앤필이 즉시 변경됨.
-- **현지화(Localization)**: 유니티 공식 패키지를 활용한 키 기반 텍스트 관리. 에디터 툴과 연동하여 기획자가 코드 작업 없이 언어를 즉시 확장할 수 있는 구조임.
+- **현지화(Localization)**: 유니티 공식 패키지를 활용한 키 기반 텍스트 관리. 기획자가 코드 수정 없이 언어를 확장할 수 있는 구조임.
 
 📁 [ThemeManager.cs](Assets/_Scripts/UI/ThemeSystem/ThemeManager.cs), [UIThemeBinder.cs](Assets/_Scripts/UI/ThemeSystem/UIThemeBinder.cs), [LocalizedTextUpdater.cs](Assets/_Scripts/UI/Common/LocalizedTextUpdater.cs)
 
@@ -71,7 +69,7 @@ Assets/
 
 ## 4. 시스템 초기화 및 안정성 확보
 
-1인 개발 시 빈번하게 발생하는 초기화 순서 꼬임(Race Condition)을 원천 차단하기 위한 설계입니다.
+1인 개발 시 발생할 수 있는 초기화 순서 문제를 방지하기 위해 설계된 장치입니다.
 
 ### 핵심 시스템
 - **중앙 부트스트랩**: `CoreManager`를 통한 시스템 초기화 및 전역 상태 관리.
