@@ -1,161 +1,140 @@
-# Space Debris Collectors: Core Modules
+# Space Debris Collectors: 핵심 시스템 기술 명세
 
-본 저장소는 1인 개발 프로젝트 'Space Debris Collectors'의 핵심 시스템 모듈을 포함하고 있습니다.
-**AI 연동**, **데이터 기반 설계**, **확장 가능한 아키텍처**, **에디터 생산성 도구**에 초점을 맞춘 코드베이스입니다.
+본 저장소는 1인 개발 프로젝트 'Space Debris Collectors'에서 구현된 주요 시스템들의 소스 코드를 담고 있습니다. 게임의 재미를 뒷받침하는 **데이터 기반 설계**, **확장성 있는 아키텍처**, **개발 효율을 위한 생산성 도구** 구현에 집중했습니다.
 
-> 🚀 **개발 기간:** 2.5개월 (2024.10 ~ 2025.01) | 1인 개발
-> 📦 본 저장소는 전체 프로젝트(170여개의 스크립트)의 **일부**입니다.
+> **개발 기간:** 2.5개월 (2024.10 ~ 2025.01) | 1인 개발
+> **프로젝트 규모:** 전체 약 170여 개의 스크립트 중 주요 모듈 선별
 
 ---
 
-## 📂 Repository Structure
+## 📂 저장소 구조
 
 ```
 Assets/
 ├── Editor/
-│   ├── SimpleMCP/            # AI Agent 연동 서버
-│   ├── BalanceSimulator/     # 밸런스 시뮬레이션 에디터 툴
-│   └── ThemeSystem/          # UI 테마 에디터 확장
+│   ├── SimpleMCP/            # AI 에이전트 연동용 MCP 서버
+│   ├── BalanceSimulator/     # 밸런스 시뮬레이션 및 데이터 시각화 툴
+│   └── ThemeSystem/          # UI 테마 관리 에디터 확장
 ├── _Scripts/
 │   ├── Common/
-│   │   ├── Core/             # EventBus, Singleton 등 핵심 유틸리티
-│   │   └── Managers/         # DataManager, SoundManager, InputManager
+│   │   ├── Core/             # 이벤트 버스, 싱글톤 등 코어 유틸리티
+│   │   └── Managers/         # 데이터, 사운드, 입력 등 통합 관리자
 │   ├── GamePlay/
-│   │   └── Entities/         # EnemyController, ProjectileController
+│   │   └── Entities/         # 적(Enemy), 투사체(Projectile) 핵심 로직
 │   └── UI/
-│       └── ThemeSystem/      # 런타임 테마 시스템
-└── _Project/GameData/        # CSV/JSON 데이터 파일
+│       └── ThemeSystem/      # 런타임 UI 테마 바인딩 시스템
+└── _Project/GameData/        # CSV/JSON 게임 데이터 시트
 ```
 
 ---
 
-## 1. SimpleMCP: AI-Native Engine Integration
+## 1. SimpleMCP: AI 에이전트 연동 시스템
 
-유니티 에디터와 외부 LLM(Python)을 연결하는 **HTTP 기반 MCP(Model Context Protocol) 서버**를 직접 구현했습니다.
+유니티 에디터와 외부 LLM(Python)을 연결하여 AI가 에디터를 직접 제어할 수 있도록 돕는 **HTTP 기반 MCP 서버**를 직접 구현했습니다.
 
 ### 주요 기능
-* **계층 구조 조회:** AI가 씬의 GameObject 트리를 읽고 분석
-* **컴포넌트 조작:** 외부 명령으로 Transform, Material, Component 등 실시간 수정
-* **콘솔 로그 분석:** 에러 로그를 AI에게 전달하여 자율 디버깅 가능
+* **씬 계층 구조 분석:** AI가 현재 씬의 오브젝트 트리를 읽어서 구조를 파악합니다.
+* **실시간 컴포넌트 조작:** 외부 명령을 통해 오브젝트의 수치나 컴포넌트 구성을 즉시 변경합니다.
+* **로그 분석 기반 디버깅:** 에러 로그를 AI에게 전달하여 문제 원인을 자율적으로 분석하게 합니다.
 
-### 설계 배경
-1. **토큰 효율화:** LLM 기반 개발 도구 사용 시 에디터 상태를 직접 전달하여 불필요한 컨텍스트 설명을 줄이고 토큰 사용량을 최소화
-2. **UI 배치 자동화:** AI가 씬의 UI 요소를 직접 조회하고 배치를 조정할 수 있도록 하여 반복적인 레이아웃 작업을 자동화
+### 구현 목적
+* **개발 자동화:** 반복적인 UI 배치나 수치 조정 작업을 AI에게 맡겨 개발 시간을 단축했습니다.
+* **토큰 최적화:** AI에게 상황을 일일이 설명하는 대신 에디터 상태를 직접 전달하여 정확도를 높였습니다.
 
-📁 **관련 파일:** [`SimpleMCPServer.cs`](Assets/Editor/SimpleMCP/SimpleMCPServer.cs)
+📁 [SimpleMCPServer.cs](Assets/Editor/SimpleMCP/SimpleMCPServer.cs)
 
 ---
 
-## 2. Balance Analyzer (Digital Twin Engine)
+## 2. 밸런스 분석기 (수치 시뮬레이터)
 
 ![Balance Analyzer](docs/밸런스시뮬레이터.png)
 
-게임 내 수치와 로직을 시뮬레이션하여 데이터 정합성을 검증하고 밸런싱을 수행하는 에디터 도구입니다.
+게임 내 수치를 시뮬레이션하여 데이터의 정합성을 검증하고 밸런스를 조정하기 위한 전용 에디터 툴입니다.
 
 ### 주요 기능
-* **실시간 시뮬레이션:** 수천 번의 게임 루프를 초 단위로 연산하여 Enemy HP, DPS, Horde Density 등의 추이를 그래프로 시각화
-* **효율성 분석:** 업그레이드 항목별 기댓값 대비 효율(%)을 계산하여 우선순위 자동 산출
+* **전투 시뮬레이션:** 수천 번의 루프 연산을 통해 적의 체력 대비 플레이어의 DPS, 적 등장 밀도 등을 그래프로 보여줍니다.
+* **효율성 검증:** 업그레이드 항목별로 투자 대비 효율을 계산하여 기획 의도와 맞는지 확인합니다.
 
-📁 **관련 파일:** [`BalanceSimulatorWindow.cs`](Assets/Editor/BalanceSimulator/BalanceSimulatorWindow.cs)
-
----
-
-## 3. Engineering Standard & Production Completeness
-
-상용 게임 수준의 안정성과 확장성을 확보하기 위해 구축된 기반 시스템입니다. 시스템 간의 레이스 컨디션을 방지하고, 글로벌 런칭을 고려한 파이프라인을 포함합니다.
-
-### 주요 시스템
-* **Core Foundation:** 중앙 부트스트랩(`CoreManager`), 비동기 씬 트랜지션, 리소스 수명 주기 관리
-* **Global Localization:** `Unity Localization`을 기반으로 한 키(Key) 방식 다국어 관리 및 데이터 시트 연동
-* **In-Game Systems:** 공간 트리거 퀘스트 엔진, 알고리즘 기반 스킬 트리(`DFS`), 슬롯 기반 JSON 저장 시스템
-
-> 📖 상세한 설계 다이어그램과 깊이 있는 기술 분석은 **[ARCHITECTURE.md](ARCHITECTURE.md)**에서 확인하실 수 있습니다.
+📁 [BalanceSimulatorWindow.cs](Assets/Editor/BalanceSimulator/BalanceSimulatorWindow.cs)
 
 ---
 
-## 4. Event-Driven Architecture
+## 3. 통합 테마 시스템 및 현지화 파이프라인
 
-시스템 간 결합도를 0으로 만드는 **발행/구독(Pub/Sub) 이벤트 시스템**입니다.
+상용 게임 수준의 일관성을 유지하고 해외 출시를 대비한 **디자인 시스템**과 **다국어 대응** 구조를 구축했습니다.
+
+### 특징
+* **UI 테마 매니저:** 색상, 폰트, 스프라이트 등 UI의 시각 요소를 한곳에서 관리합니다. 데이터 하나만 바꾸면 게임 전체의 디자인이 즉시 변경됩니다.
+* **현지화(`Localization`):** 유니티의 `Localization` 패키지를 활용하여 키(Key) 기반으로 텍스트를 관리합니다. 데이터 시트만 수정하면 추가적인 코드 작업 없이 새로운 언어를 확장할 수 있습니다.
+
+📁 [ThemeManager.cs](Assets/_Scripts/UI/ThemeSystem/ThemeManager.cs), [LocalizedTextUpdater.cs](Assets/_Scripts/UI/Common/LocalizedTextUpdater.cs)
+
+---
+
+## 4. 시스템 초기화 및 실행 안정성 (기초 설계)
+
+1인 개발 환경에서 흔히 발생하는 시스템 간의 초기화 순서 꼬임(Race Condition)을 방지하기 위해 견고한 기초를 설계했습니다.
+
+### 핵심 시스템
+* **중앙 집중형 부트스트랩:** `CoreManager`를 통해 모든 시스템의 초기화 순서를 엄격하게 통제합니다.
+* **비동기 씬 관리:** 비동기 로딩과 수동 가비지 컬렉션(GC) 호출을 통해 전환 시점의 성능 저하를 최소화했습니다.
+
+> 📖 더 자세한 기술 상세 내용은 **[ARCHITECTURE.md](ARCHITECTURE.md)**에서 확인하실 수 있습니다.
+
+---
+
+## 5. 이벤트 기반 아키텍처
+
+시스템 사이의 직접적인 참조를 없애 결합도를 낮춘 **발행/구독(Pub/Sub) 모델**입니다.
 
 ```csharp
-// 이벤트 발행 (무기 시스템)
+// 무기 발사 시 이벤트 발행
 EventBus.Publish(new Weapon.Fired { WeaponID = "Laser_MK1" });
 
-// 이벤트 구독 (사운드 시스템 - 무기를 직접 참조하지 않음)
+// 사운드 시스템에서 구독 (무기를 직접 참조하지 않음)
 EventBus.Subscribe<Weapon.Fired>(PlayFireSound);
 ```
 
-### 설계 이점
-* **완전한 디커플링:** UI는 Player를 몰라도 되고, Sound는 Weapon을 몰라도 동작
-* **타입 안전:** 제네릭 기반으로 컴파일 타임에 이벤트 타입 검증
-
-📁 **관련 파일:** [`EventBus.cs`](Assets/_Scripts/Common/Core/EventBus.cs), [`GameEvents.cs`](Assets/_Scripts/Common/Core/GameEvents.cs)
+📁 [EventBus.cs](Assets/_Scripts/Common/Core/EventBus.cs), [GameEvents.cs](Assets/_Scripts/Common/Core/GameEvents.cs)
 
 ---
 
-## 5. Data-Driven Projectile System
+## 6. 데이터 기반 투사체 시스템
 
-투사체의 물리 동작을 **코드 수정 없이 JSON 데이터만으로 정의**하는 전략 패턴 시스템입니다.
+투사체의 이동 방식과 물리 로직을 코드가 아닌 **JSON 데이터만으로 정의**하는 전략 패턴 시스템입니다.
+* **장점:** 미사일에서 레이저로, 혹은 곡사포로 성능을 바꿀 때 코드 수정 없이 데이터 수정만으로 가능합니다.
 
-### 설계 이점
-* **기획자 친화적:** 유도탄 → 곡사포 전환이 JSON 수정 1줄로 완료
-* **런타임 전략 주입:** `ProjectileBehaviorFactory`가 데이터를 해석하여 행동 전략을 동적 할당
-
-📁 **관련 파일:** [`ProjectileController.cs`](Assets/_Scripts/GamePlay/Entities/ProjectileController.cs), [`ProjectileBehaviorFactory.cs`](Assets/_Scripts/GamePlay/Entities/ProjectileBehaviors/ProjectileBehaviorFactory.cs)
+📁 [ProjectileController.cs](Assets/_Scripts/GamePlay/Entities/ProjectileController.cs)
 
 ---
 
-## 6. UI Theme Manager
+## 7. 컴포지션 기반 적 AI
 
-| | | |
-|:---:|:---:|:---:|
-| ![Theme 1](docs/theme1.png) | ![Theme 2](docs/theme2.png) | ![Theme 3](docs/theme3.png) |
-| ![Theme 4](docs/theme4.png) | ![Theme 5](docs/theme5.png) | |
+상속 구조의 복잡함을 피하기 위해 **작은 행동(Behavior) 단위의 조립 방식**으로 AI를 구성했습니다.
+* **장점:** 몇 가지 행동 블록을 조합하여 수십 종의 적 패턴을 손쉽게 만들 수 있습니다.
 
-ScriptableObject 기반으로 UI 룩앤필을 중앙에서 제어하는 시스템입니다.
-
-### 주요 기능
-* **중앙 집중식 테마 데이터:** Color, Sprite, Font, Animation을 관리하며 런타임에 일괄 변경을 지원합니다.
-* **상태 기반 애니메이션:** Hover, Click, Disabled 등 상태별 전환을 데이터 기반으로 매핑하여 수준 높은 UX를 제공합니다.
-
-📁 **관련 파일:** [`ThemeManager.cs`](Assets/_Scripts/UI/ThemeSystem/ThemeManager.cs), [`UIThemeBinder.cs`](Assets/_Scripts/UI/ThemeSystem/UIThemeBinder.cs)
+📁 [EnemyController.cs](Assets/_Scripts/GamePlay/Entities/EnemyController.cs)
 
 ---
 
-## 7. Composition-Based Enemy AI
+## 8. 통합 데이터 파이프라인
 
-상속 대신 **행동(Behavior) 조립 방식**으로 적 AI를 구성합니다.
+모든 유동적인 데이터를 **외부 시트(CSV/JSON)**로 관리하여 런타임에 비동기 로딩하고 캐시하는 전문화된 데이터 레이어입니다.
 
-### 설계 이점
-* **조합의 폭발:** 5개 Behavior로 수십 종의 적 패턴 생성 가능
-* **런타임 변경:** 보스전 중 Behavior 교체로 페이즈 전환 구현
-
-📁 **관련 파일:** [`EnemyController.cs`](Assets/_Scripts/GamePlay/Entities/EnemyController.cs)
+📁 [DataManager.cs](Assets/_Scripts/Common/Managers/DataManager.cs)
 
 ---
 
-## 8. Centralized Data Pipeline
+## 9. 상태 기반 퀘스트 엔진
 
-모든 게임 데이터를 **외부 파일(CSV/JSON)로 관리**하는 중앙 데이터 시스템입니다.
+배달, 수리, 호위, 점령 등 4종의 퀘스트를 상태 머신과 공간 트리거를 결합해 구현했습니다. 기획 상의 시나리오 확장이 용이한 구조입니다.
 
-### 주요 기능
-* **비동기 로딩:** Addressables + async/await로 초기 로딩 시간 최적화
-* **제네릭 파이프라인:** 타입별 중복 코드 없이 다양한 데이터 타입 처리
-
-📁 **관련 파일:** [`DataManager.cs`](Assets/_Scripts/Common/Managers/DataManager.cs)
+📁 [QuestController.cs](Assets/_Scripts/GamePlay/Managers/QuestController.cs)
 
 ---
 
-## 9. Spatial Quest Engine
+## 10. 스킬 트리 자동 배치 알고리즘
 
-상태 머신과 공간 트리거를 결합하여 배달, 수리, 호위, 점령 4종의 퀘스트를 구현했습니다. 데이터 시트만으로 새로운 퀘스트 시퀀스를 구성할 수 있는 유연한 구조를 가지고 있습니다.
+복잡하게 얽힌 스킬들의 부모-자식 관계 데이터만으로 UI 상의 좌표와 연결선을 자동으로 계산하여 배치하는 시스템입니다. **DFS(깊이 우선 탐색)** 알고리즘을 활용했습니다.
 
-📁 **관련 파일:** [`QuestController.cs`](Assets/_Scripts/GamePlay/Managers/QuestController.cs)
-
----
-
-## 10. Algorithmic Skill Tree (DFS Layout)
-
-재귀적 **DFS(깊이 우선 탐색)** 알고리즘을 활용한 동적 스킬 트리 레이아웃 시스템입니다. 노드 간의 관계 데이터만으로 UI와 연결선을 자동으로 생성합니다.
-
-📁 **관련 파일:** [`SkillTreeManager.cs`](Assets/_Scripts/Common/Managers/SkillTreeManager.cs)
+📁 [SkillTreeManager.cs](Assets/_Scripts/Common/Managers/SkillTreeManager.cs)
