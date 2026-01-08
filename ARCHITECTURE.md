@@ -16,7 +16,7 @@
 - **예외 처리**: 각 단계별 오류 체크를 통해 초기화 실패 시 즉각 원인 파악이 가능한 구조임.
 - **마무리**: 모든 하위 시스템이 문제없이 준비됐음을 확인한 뒤 타이틀 화면으로 넘깁니다.
 
-📁 [CoreManager.cs](Assets/_Scripts/Common/Core/CoreManager.cs)
+📁 [CoreManager.cs](Assets/_Scripts/Common/Managers/CoreManager.cs)
 
 ---
 

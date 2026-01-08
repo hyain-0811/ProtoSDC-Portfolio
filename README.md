@@ -77,7 +77,7 @@ Assets/
 - **중앙 부트스트랩**: `CoreManager`를 통한 시스템 초기화 및 전역 상태 관리.
 - **리소스 및 씬 관리**: `Addressables` 연동 비동기 로딩 및 메모리 최적화 정책.
 
-📁 [CoreManager.cs](Assets/_Scripts/Common/Core/CoreManager.cs), [SceneTransitionManager.cs](Assets/_Scripts/Common/Managers/SceneTransitionManager.cs), [SaveDataManager.cs](Assets/_Scripts/Common/Managers/SaveDataManager.cs), [AchievementManager.cs](Assets/_Scripts/Common/Managers/AchievementManager.cs)
+📁 [CoreManager.cs](Assets/_Scripts/Common/Managers/CoreManager.cs), [SceneTransitionManager.cs](Assets/_Scripts/Common/Managers/SceneTransitionManager.cs), [SaveDataManager.cs](Assets/_Scripts/Common/Managers/SaveDataManager.cs), [AchievementManager.cs](Assets/_Scripts/GamePlay/Achievements/AchievementManager.cs)
 
 > 상세 설계 내용은 **[ARCHITECTURE.md](ARCHITECTURE.md)** 참고.
 
