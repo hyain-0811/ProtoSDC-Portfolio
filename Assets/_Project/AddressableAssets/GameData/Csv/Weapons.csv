@@ -1,7 +1,0 @@
-ID,DefaultText,WeaponLogic,ProjectileID,Damage,Range,ReloadTime,FireSound,LoopSound
-wp_laser,레이저 건,Lasgun,pj_laser,10,10,2,snd_wp_laser_fire,snd_wp_laser_loop
-wp_missile_vls,VLS 발사기,Projectile,pj_vls_demo,20,20,3,snd_wp_missile_launch,
-wp_orbit,위성 방어막,Projectile,pj_orbit_demo,5,3,5,,wp_orbit_loop
-wp_mortar,박격포,Projectile,pj_mortar_demo,30,15,4,snd_wp_mortar_fire,
-wp_ion_storm,이온 폭풍,Projectile,pj_ion_probe,5,10,8,snd_wp_ion_storm,
-wp_mine,기뢰,Projectile,pj_mine,20,5,3,snd_wp_mine_beep,
