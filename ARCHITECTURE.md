@@ -16,8 +16,6 @@
 - **예외 처리**: 각 단계별 오류 체크를 통해 초기화 실패 시 즉각 원인 파악이 가능한 구조임.
 - **마무리**: 모든 하위 시스템이 문제없이 준비됐음을 확인한 뒤 타이틀 화면으로 넘깁니다.
 
-📁 [CoreManager.cs](Assets/_Scripts/Common/Managers/CoreManager.cs)
-
 ---
 
 ## 2. 에셋 관리 및 메모리 최적화
@@ -28,16 +26,12 @@
 - **제네릭 데이터 캐시**: 동일 데이터의 중복 로드를 방지하기 위해 타입별 캐시 레이어를 운영함.
 - **참조 관리 및 GC**: 에셋 미사용 시점에서 참조 카운트를 즉시 낮추며, 씬 전환 시 강제 가비지 컬렉터 작업을 통해 메모리 파편화를 방지함.
 
-📁 [DataManager.cs](Assets/_Scripts/Common/Managers/DataManager.cs)
-
 ---
 
 ## 3. 안정적인 씬 전환 제어
 
 - **이벤트 버스 정리**: 씬 전환 시 `EventBus`를 초기화하여 리스너가 메모리에 남지 않도록 처리함.
 - **동기화 로딩 화면**: 다음 씬이 백그라운드에서 로드되는 동안 로딩 UI를 유지하고, 새로운 씬의 `SimpleInitializer`가 준비 보고를 친 후에야 화면을 활성화함.
-
-📁 [SceneTransitionManager.cs](Assets/_Scripts/Common/Managers/SceneTransitionManager.cs)
 
 ---
 
@@ -53,5 +47,3 @@
 
 ### 상태 기반 퀘스트 시퀀스 엔진
 호위/수리 등 단계적 퀘스트를 꼬임 없이 관리하기 위한 엔진입니다. 각 단계 완료 후 상태 변화를 `EventBus`로 전파하여 UI와 사운드 등이 즉각 연동되도록 설계함.
-
-📁 [QuestController.cs](Assets/_Scripts/GamePlay/Managers/QuestController.cs)

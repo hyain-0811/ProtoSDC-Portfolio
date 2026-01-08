@@ -69,6 +69,8 @@ Assets/
 
 ---
 
+---
+
 ## 4. 초기화 시퀀스 및 안정성 확보
 
 초기화 순서 문제를 방지하고 시스템 실행 안정성을 확보하기 위한 설계입니다.
@@ -76,8 +78,6 @@ Assets/
 ### 핵심 시스템
 - **중앙 부트스트랩**: `CoreManager`를 통한 시스템 초기화 및 전역 상태 관리.
 - **리소스 및 씬 관리**: `Addressables` 연동 비동기 로딩 및 메모리 최적화 정책.
-
-📁 [CoreManager.cs](Assets/_Scripts/Common/Managers/CoreManager.cs), [SceneTransitionManager.cs](Assets/_Scripts/Common/Managers/SceneTransitionManager.cs), [SaveDataManager.cs](Assets/_Scripts/Common/Managers/SaveDataManager.cs), [AchievementManager.cs](Assets/_Scripts/GamePlay/Achievements/AchievementManager.cs)
 
 > 상세 설계 내용은 **[ARCHITECTURE.md](ARCHITECTURE.md)** 참고.
 
@@ -95,15 +95,11 @@ EventBus.Publish(new Weapon.Fired { WeaponID = "Laser_MK1" });
 EventBus.Subscribe<Weapon.Fired>(PlayFireSound);
 ```
 
-📁 [EventBus.cs](Assets/_Scripts/Common/Core/EventBus.cs), [GameEvents.cs](Assets/_Scripts/Common/Core/GameEvents.cs)
-
 ---
 
 ## 6. 데이터 기반 투사체 시스템
 
 투사체 물리나 이동 방식을 코드 수정 없이 **JSON 데이터**만으로 교체하는 전략 패턴입니다. 새로운 공격 타입 추가 시 데이터 추가만으로 대응할 수 있습니다.
-
-📁 [ProjectileController.cs](Assets/_Scripts/GamePlay/Entities/ProjectileController.cs), [ProjectileBehaviorFactory.cs](Assets/_Scripts/GamePlay/Entities/ProjectileBehaviors/ProjectileBehaviorFactory.cs)
 
 ---
 
@@ -111,21 +107,15 @@ EventBus.Subscribe<Weapon.Fired>(PlayFireSound);
 
 거대 상속 구조 피하고 작은 행동(Behavior) 블록들을 조립해 만드는 방식을 썼습니다. 추적이나 대기 같은 블록 조합만으로 수십 종의 적 패턴 생성이 가능합니다.
 
-📁 [EnemyController.cs](Assets/_Scripts/GamePlay/Entities/EnemyController.cs)
-
 ---
 
 ## 8. 통합 데이터 처리 레이어
 
 모든 기획 데이터를 외부 데이터(CSV/JSON)로 관리하며 비동기로 로딩/캐싱하는 레이어입니다. 제네릭 사용으로 중복 코드를 제거했습니다.
 
-📁 [DataManager.cs](Assets/_Scripts/Common/Managers/DataManager.cs)
-
 ---
 
 ## 9. 퀘스트 엔진 및 상태 제어
 
 배달, 수리 등 복잡한 전개과정을 관리하는 상태 머신입니다. 공간 트리거와 연동하여 퀘스트 시퀀스를 유연하게 제어합니다.
-
-📁 [QuestController.cs](Assets/_Scripts/GamePlay/Managers/QuestController.cs)
 
