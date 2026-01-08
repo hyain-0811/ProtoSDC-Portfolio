@@ -65,7 +65,7 @@ Assets/
 - **UI 테마 매니저**: 색상, 폰트, 스프라이트 등 디자인 요소를 데이터 시트에서 일괄 관리함. 런타임에 데이터만 바꾸면 전체 UI 룩앤필이 즉시 변경됨.
 - **현지화(Localization)**: 유니티 공식 패키지를 활용한 키 기반 텍스트 관리. 에디터 툴과 연동하여 기획자가 코드 작업 없이 언어를 즉시 확장할 수 있는 구조임.
 
-📁 [ThemeManager.cs](Assets/_Scripts/UI/ThemeSystem/ThemeManager.cs), [UIThemeBinder.cs](Assets/_Scripts/UI/ThemeSystem/UIThemeBinder.cs)
+📁 [ThemeManager.cs](Assets/_Scripts/UI/ThemeSystem/ThemeManager.cs), [UIThemeBinder.cs](Assets/_Scripts/UI/ThemeSystem/UIThemeBinder.cs), [LocalizedTextUpdater.cs](Assets/_Scripts/UI/Common/LocalizedTextUpdater.cs)
 
 ---
 
@@ -73,10 +73,13 @@ Assets/
 
 1인 개발 시 빈번하게 발생하는 초기화 순서 꼬임(Race Condition)을 원천 차단하기 위한 설계입니다.
 
-- **부트스트랩(Boot Scene)**: `CoreManager`에서 모든 시스템의 로드 순서를 수동으로 엄격히 통제함.
-- **메모리 관리**: 비동기 씬 로드 시 수동 가비지 컬렉션(GC)을 실행하여 파편화와 프레임 드랍을 방지함.
+### 핵심 시스템
+- **중앙 부트스트랩**: `CoreManager`를 통한 시스템 초기화 및 전역 상태 관리.
+- **리소스 및 씬 관리**: `Addressables` 연동 비동기 로딩 및 메모리 최적화 정책.
 
-> 설계 상세 내용은 **[ARCHITECTURE.md](ARCHITECTURE.md)** 참고.
+📁 [CoreManager.cs](Assets/_Scripts/Common/Core/CoreManager.cs), [SceneTransitionManager.cs](Assets/_Scripts/Common/Managers/SceneTransitionManager.cs), [SaveDataManager.cs](Assets/_Scripts/Common/Managers/SaveDataManager.cs), [AchievementManager.cs](Assets/_Scripts/Common/Managers/AchievementManager.cs)
+
+> 상세 설계 내용은 **[ARCHITECTURE.md](ARCHITECTURE.md)** 참고.
 
 ---
 
@@ -92,7 +95,7 @@ EventBus.Publish(new Weapon.Fired { WeaponID = "Laser_MK1" });
 EventBus.Subscribe<Weapon.Fired>(PlayFireSound);
 ```
 
-📁 [EventBus.cs](Assets/_Scripts/Common/Core/EventBus.cs)
+📁 [EventBus.cs](Assets/_Scripts/Common/Core/EventBus.cs), [GameEvents.cs](Assets/_Scripts/Common/Core/GameEvents.cs)
 
 ---
 
@@ -100,7 +103,7 @@ EventBus.Subscribe<Weapon.Fired>(PlayFireSound);
 
 투사체 물리나 이동 방식을 코드 수정 없이 **JSON 데이터**만으로 교체하는 전략 패턴입니다. 새로운 공격 타입 추가 시 데이터 추가만으로 대응할 수 있습니다.
 
-📁 [ProjectileController.cs](Assets/_Scripts/GamePlay/Entities/ProjectileController.cs)
+📁 [ProjectileController.cs](Assets/_Scripts/GamePlay/Entities/ProjectileController.cs), [ProjectileBehaviorFactory.cs](Assets/_Scripts/GamePlay/Entities/ProjectileBehaviors/ProjectileBehaviorFactory.cs)
 
 ---
 
