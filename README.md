@@ -1,8 +1,7 @@
 # 핵심 시스템 기술 구현 요약
 
-구현된 주요 시스템 소스 코드를 정리한 저장소입니다.
+본 저장소는 프로젝트에서 구현한 주요 시스템 소스 코드를 정리한 공간입니다.
 데이터 기반 설계, 아키텍처 구조, 개발 자동화 도구 구현 내용을 포함합니다.
-내용을 포함하고 있습니다.
 
 - **개발 기간**: 2024.10 ~ 2025.01 (2.5개월)
 - **프로젝트 규모**: 약 170여 개의 스크립트 중 주요 로직 선별
@@ -66,7 +65,7 @@ Assets/
 - **UI 테마 매니저**: 색상, 폰트, 스프라이트 등 디자인 요소를 데이터 시트에서 일괄 관리함. 런타임에 데이터만 바꾸면 전체 UI 룩앤필이 즉시 변경됨.
 - **현지화(Localization)**: 유니티 공식 패키지를 활용한 키 기반 텍스트 관리. 기획자가 코드 수정 없이 언어를 확장할 수 있는 구조임.
 
-📁 [ThemeManager.cs](Assets/_Scripts/UI/ThemeSystem/ThemeManager.cs), [UIThemeBinder.cs](Assets/_Scripts/UI/ThemeSystem/UIThemeBinder.cs), [LocalizedTextUpdater.cs](Assets/_Scripts/UI/Common/LocalizedTextUpdater.cs)
+📁 [ThemeManager.cs](Assets/_Scripts/UI/ThemeSystem/ThemeManager.cs), [UIThemeBinder.cs](Assets/_Scripts/UI/ThemeSystem/UIThemeBinder.cs)
 
 ---
 
