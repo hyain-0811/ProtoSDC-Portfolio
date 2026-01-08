@@ -121,3 +121,4 @@ Assets/
 *   **Performance**: 투사체 JSON 파싱 비용을 줄이기 위해 오브젝트 풀링 시점에 파라미터 캐싱 구조 도입 준비 중.
 *   **Refactoring**: `EnemyController` 내 잔존하는 분기문을 완전한 상태 패턴(State Pattern) 클래스로 분리하여 가독성 강화 예정.
 
+
