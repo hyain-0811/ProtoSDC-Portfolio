@@ -6,7 +6,7 @@
 
 ## 1. Balance Analyzer (Digital Twin Engine)
 
-![Balance Analyzer](docs/밸런스시뮬레이터.png)
+![Balance Analyzer](docs/balance_analyzer.png)
 
 게임 내 수치와 로직을 시뮬레이션하여 데이터 정합성을 검증하고 밸런싱을 수행하는 도구입니다.
 
