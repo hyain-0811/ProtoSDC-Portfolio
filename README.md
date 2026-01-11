@@ -1,6 +1,6 @@
-# Space Debris Collectors: Core Modules
+#  Core Modules
 
-본 저장소는 1인 개발 프로젝트 'Space Debris Collectors'의 핵심 시스템 중 데이터 기반 밸런스 검증 및 UI 생산성 향상을 위한 주요 모듈을 포함하고 있습니다.
+본 저장소는 1인 개발 프로젝트의 핵심 시스템 중 데이터 기반 밸런스 검증 및 UI 생산성 향상을 위한 주요 모듈을 포함하고 있습니다.
 
 ---
 
