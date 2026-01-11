@@ -1,0 +1,539 @@
+{
+	"up_ps_maxhp": [
+		{
+			"MaxHealth": 20,
+			"name": "id_up_ps_maxhp",
+			"target": "PlayerShip"
+		},
+		{
+			"MaxHealth": 20
+		},
+		{
+			"MaxHealth": 20
+		},
+		{
+			"MaxHealth": 20
+		},
+		{
+			"MaxHealth": 20
+		},
+		{
+			"MaxHealth": 20
+		},
+		{
+			"MaxHealth": 20
+		},
+		{
+			"MaxHealth": 40
+		}
+	],
+	"up_ps_movespeed": [
+		{
+			"MoveSpeed": 0.5,
+			"name": "id_up_ps_movespeed",
+			"target": "PlayerShip"
+		},
+		{
+			"MoveSpeed": 0.5
+		},
+		{
+			"MoveSpeed": 0.5
+		},
+		{
+			"MoveSpeed": 0.5
+		},
+		{
+			"MoveSpeed": 0.5
+		},
+		{
+			"MoveSpeed": 1.0
+		}
+	],
+	"up_ps_pickuprange": [
+		{
+			"PickupRange": 1.0,
+			"target": "PlayerShip"
+		},
+		{
+			"PickupRange": 1.0
+		},
+		{
+			"PickupRange": 1.0
+		},
+		{
+			"PickupRange": 1.0
+		},
+		{
+			"PickupRange": 2.0
+		}
+	],
+	"up_ps_repairspeed": [
+		{
+			"RepairSpeedMultiplier": 0.2,
+			"target": "PlayerShip"
+		},
+		{
+			"RepairSpeedMultiplier": 0.2
+		},
+		{
+			"RepairSpeedMultiplier": 0.2
+		},
+		{
+			"RepairSpeedMultiplier": 0.2
+		},
+		{
+			"RepairSpeedMultiplier": 0.2
+		},
+		{
+			"RepairSpeedMultiplier": 0.2
+		},
+		{
+			"RepairSpeedMultiplier": 0.2
+		},
+		{
+			"RepairSpeedMultiplier": 0.2
+		},
+		{
+			"RepairSpeedMultiplier": 0.2
+		},
+		{
+			"RepairSpeedMultiplier": 0.5
+		}
+	],
+	"up_ps_armor": [
+		{
+			"Armor": 1,
+			"target": "PlayerShip"
+		},
+		{
+			"Armor": 1
+		},
+		{
+			"Armor": 1
+		},
+		{
+			"Armor": 1
+		},
+		{
+			"Armor": 1
+		},
+		{
+			"Armor": 1
+		},
+		{
+			"Armor": 1
+		},
+		{
+			"Armor": 1
+		},
+		{
+			"Armor": 1
+		},
+		{
+			"Armor": 5
+		}
+	],
+	"up_main_turret": [
+		{
+			"Damage": 4,
+			"name": "id_category_mainturret",
+			"target": "MainTurret"
+		},
+		{
+			"ReloadTime": "-10%"
+		},
+		{
+			"Range": 2
+		},
+		{
+			"Damage": 4
+		},
+		{
+			"ReloadTime": "-10%"
+		},
+		{
+			"Range": 2
+		},
+		{
+			"Damage": 10,
+			"ReloadTime": "-20%"
+		}
+	],
+	"up_side_turret": [
+		{
+			"Damage": 2,
+			"name": "id_category_subturret",
+			"target": "SideTurret"
+		},
+		{
+			"ReloadTime": "-10%"
+		},
+		{
+			"Range": 2
+		},
+		{
+			"Damage": 2
+		},
+		{
+			"ReloadTime": "-10%"
+		},
+		{
+			"Damage": 6
+		}
+	],
+	"up_combat_drone": [
+		{
+			"Damage": 2,
+			"name": "id_category_combatdrone",
+			"target": "CombatDrone"
+		},
+		{
+			"ReloadTime": "-10%"
+		},
+		{
+			"MaxHealth": 10
+		},
+		{
+			"MoveSpeed": 1
+		},
+		{
+			"Range": 2
+		},
+		{
+			"Damage": 2
+		},
+		{
+			"ReloadTime": "-10%"
+		},
+		{
+			"MaxHealth": 20
+		},
+		{
+			"Damage": 5
+		}
+	],
+	"up_item_drone": [
+		{
+			"MiningPower": 2,
+			"name": "id_category_itemdrone",
+			"target": "ItemDrone"
+		},
+		{
+			"MaxHealth": 10
+		},
+		{
+			"MoveSpeed": 1
+		}
+	],
+	"up_mt_penetrate": [
+		{
+			"Attribute": "attr_penetrate",
+			"Amount": 1,
+			"target": "MainTurret"
+		},
+		{
+			"Amount": 1
+		},
+		{
+			"Amount": 2
+		}
+	],
+	"up_mt_explosion": [
+		{
+			"Attribute": "attr_explosion",
+			"Amount": 1,
+			"target": "MainTurret"
+		},
+		{
+			"Amount": 0.5
+		},
+		{
+			"Amount": 1.5
+		}
+	],
+	"up_wp_laser": [
+		{
+			"id": "wp_laser",
+			"name": "wp_laser",
+			"target": "Weapon",
+			"GroupID": "group_heavy_weapon"
+		},
+		{
+			"ReloadTime": "10%"
+		},
+		{
+			"Damage": "10%"
+		},
+		{
+			"ReloadTime": "10%"
+		},
+		{
+			"Damage": "30%"
+		}
+	],
+	"up_wp_missile_vls": [
+		{
+			"id": "wp_missile_vls",
+			"name": "wp_missile_vls",
+			"target": "Weapon",
+			"GroupID": "group_heavy_weapon"
+		},
+		{
+			"Amount": 1
+		},
+		{
+			"ReloadTime": "10%"
+		},
+		{
+			"Damage": "20%"
+		},
+		{
+			"Amount": 1
+		}
+	],
+	"up_wp_orbit": [
+		{
+			"id": "wp_orbit",
+			"name": "wp_orbit",
+			"target": "Weapon"
+		},
+		{
+			"Range": 0.5
+		},
+		{
+			"Amount": 1
+		},
+		{
+			"Damage": "20%"
+		},
+		{
+			"Range": 1.0
+		}
+	],
+	"up_wp_mortar": [
+		{
+			"id": "wp_mortar",
+			"name": "wp_mortar",
+			"target": "Weapon",
+			"GroupID": "group_heavy_weapon"
+		},
+		{
+			"ReloadTime": "10%"
+		},
+		{
+			"Range": 2
+		},
+		{
+			"Damage": "30%"
+		},
+		{
+			"ReloadTime": "20%"
+		}
+	],
+	"up_wp_ion_storm": [
+		{
+			"id": "wp_ion_storm",
+			"name": "wp_ion_storm",
+			"target": "Weapon"
+		},
+		{
+			"ReloadTime": "10%"
+		},
+		{
+			"Damage": "20%"
+		},
+		{
+			"ReloadTime": "20%"
+		}
+	],
+	"up_wp_mine": [
+		{
+			"id": "wp_mine",
+			"name": "wp_mine",
+			"target": "Weapon"
+		},
+		{
+			"ReloadTime": "10%"
+		},
+		{
+			"Amount": 1
+		},
+		{
+			"Damage": "40%"
+		}
+	],
+	"up_ps_damage": [
+		{
+			"Passive_DamageMult": "15%",
+			"target": "PlayerShip"
+		},
+		{
+			"Passive_DamageMult": "15%"
+		},
+		{
+			"Passive_DamageMult": "15%"
+		},
+		{
+			"Passive_DamageMult": "15%"
+		},
+		{
+			"Passive_DamageMult": "25%"
+		}
+	],
+	"up_ps_reload": [
+		{
+			"Passive_ReloadMult": "-10%",
+			"target": "PlayerShip"
+		},
+		{
+			"Passive_ReloadMult": "-10%"
+		},
+		{
+			"Passive_ReloadMult": "-10%"
+		},
+		{
+			"Passive_ReloadMult": "-10%"
+		},
+		{
+			"Passive_ReloadMult": "-20%"
+		}
+	],
+	"up_ps_amount": [
+		{
+			"Passive_AmountBonus": 1,
+			"target": "PlayerShip"
+		},
+		{
+			"Passive_AmountBonus": 1
+		},
+		{
+			"Passive_AmountBonus": 1
+		}
+	],
+	"up_ps_area": [
+		{
+			"Passive_AreaMult": "20%",
+			"target": "PlayerShip"
+		},
+		{
+			"Passive_AreaMult": "20%"
+		},
+		{
+			"Passive_AreaMult": "20%"
+		},
+		{
+			"Passive_AreaMult": "20%"
+		},
+		{
+			"Passive_AreaMult": "40%"
+		}
+	],
+	"up_ps_luck": [
+		{
+			"Passive_LuckBonus": 5,
+			"target": "PlayerShip"
+		},
+		{
+			"Passive_LuckBonus": 5
+		},
+		{
+			"Passive_LuckBonus": 5
+		},
+		{
+			"Passive_LuckBonus": 5
+		},
+		{
+			"Passive_LuckBonus": 10
+		}
+	],
+	"up_ps_exp": [
+		{
+			"Passive_ExperienceMult": "20%",
+			"target": "PlayerShip"
+		},
+		{
+			"Passive_ExperienceMult": "20%"
+		},
+		{
+			"Passive_ExperienceMult": "20%"
+		},
+		{
+			"Passive_ExperienceMult": "20%"
+		},
+		{
+			"Passive_ExperienceMult": "40%"
+		}
+	],
+	"up_ps_speed": [
+		{
+			"Passive_ProjectileSpeedMult": "20%",
+			"target": "PlayerShip"
+		},
+		{
+			"Passive_ProjectileSpeedMult": "20%"
+		},
+		{
+			"Passive_ProjectileSpeedMult": "20%"
+		},
+		{
+			"Passive_ProjectileSpeedMult": "20%"
+		},
+		{
+			"Passive_ProjectileSpeedMult": "40%"
+		}
+	],
+	"up_ps_duration": [
+		{
+			"Passive_DurationMult": "20%",
+			"target": "PlayerShip"
+		},
+		{
+			"Passive_DurationMult": "20%"
+		},
+		{
+			"Passive_DurationMult": "20%"
+		},
+		{
+			"Passive_DurationMult": "20%"
+		},
+		{
+			"Passive_DurationMult": "40%"
+		}
+	],
+	"up_ps_critdmg": [
+		{
+			"Passive_CritDamageMult": "20%",
+			"target": "PlayerShip"
+		},
+		{
+			"Passive_CritDamageMult": "20%"
+		},
+		{
+			"Passive_CritDamageMult": "20%"
+		},
+		{
+			"Passive_CritDamageMult": "20%"
+		},
+		{
+			"Passive_CritDamageMult": "40%"
+		}
+	],
+	"up_ps_dash": [
+		{
+			"Passive_DashCooldown": "-15%",
+			"target": "PlayerShip"
+		},
+		{
+			"Passive_DashCooldown": "-15%"
+		},
+		{
+			"Passive_DashCooldown": "-15%"
+		},
+		{
+			"Passive_DashCooldown": "-15%"
+		},
+		{
+			"Passive_DashCooldown": "-30%"
+		}
+	]
+}

@@ -21,7 +21,7 @@ public class ProjectileController : MonoBehaviour, IProjectile
 	private Collider _collider;
 
 	private List<ModuleData> _attributes;
-	private int _penetrationCount_Removed = 0; // Removed duplicate
+
 	private ModuleData _explosionAttribute = null;
 	public float SpeedMultiplier { get; private set; }
 

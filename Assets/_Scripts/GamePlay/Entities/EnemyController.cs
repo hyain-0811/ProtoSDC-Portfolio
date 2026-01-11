@@ -614,7 +614,7 @@ public class EnemyController : MonoBehaviour, IDamageable
 		);
 		GameManager.Instance.IncrementEnemiesKilled(_enemyData.ID);
 
-		EventBus.Publish(new Enemy.Death { EnemyInstance = this, Experience = 0 });
+ EventBus.Publish(new Enemy.Death { EnemyInstance = this.gameObject, Experience = 0, DeathSound = _enemyData?.DeathSound });
 
 		ReturnToPool();
 		_scenarioManager?.RemoveEnemy(this, false);
