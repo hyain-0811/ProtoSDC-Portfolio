@@ -1,100 +1,42 @@
-# Unity Engineering Portfolio
+# Space Debris Collectors: Core Modules
 
-유니티 기반 쿼터뷰 뱀서라이크 프로젝트의 핵심 엔지니어링 설계와 생산성 도구 모음입니다.
-
-- **개발 기간**: 2024.10 ~ 2025.01 (2.5개월 / 1인 개발)
-- **프로젝트 규모**: 전체 170여 개 스크립트 중 핵심 15종 선별 수록
-- **구현 항목**: AI 워크플로우 연동, 전투 데이터 시뮬레이션, 디자인 토큰 시스템
+본 저장소는 1인 개발 프로젝트 'Space Debris Collectors'의 핵심 시스템 중 데이터 기반 밸런스 검증 및 UI 생산성 향상을 위한 주요 모듈을 포함하고 있습니다.
 
 ---
 
-## 📂 저장소 구조
-```
-Assets/
-├── Editor/
-│   ├── SimpleMCP/            # AI(LLM) 에디터 연동 서버
-│   ├── BalanceSimulator/     # 밸런스 시뮬레이션 및 분석 도구
-├── _Scripts/
-│   ├── Common/
-│   │   ├── Core/             # EventBus, Singleton 등 기반 아키텍처
-│   │   └── Managers/         # 데이터, 저장소, 씬 제어 핵심 관리자
-│   ├── GamePlay/
-│   │   └── Entities/         # AI 컴포지션 및 투사체 물리 설계
-│   └── UI/
-│       └── ThemeSystem/      # 디자인 토큰 기반 UI 자동화 시스템
-```
+## 1. Balance Analyzer (Digital Twin Engine)
+
+![Balance Analyzer](docs/밸런스시뮬레이터.png)
+
+게임 내 수치와 로직을 시뮬레이션하여 데이터 정합성을 검증하고 밸런싱을 수행하는 도구입니다.
+
+### 주요 기능
+* **실시간 시뮬레이션:** 수천 번의 게임 루프를 초 단위로 연산하여 Enemy HP, Expect DPS, Actual DPS, Horde Density 등의 추이를 그래프로 시각화합니다.
+* **라이브 데이터 편집 및 동기화:** 에디터 인스펙터에서 난이도, 운 수치, 경제 스탯, 드랍률 등을 실시간으로 수정하고 시뮬레이터에 즉시 반영(Sync)합니다.
+* **효율성 분석 (Live Upgrade Priority):** 각 업그레이드 항목별 기댓값 대비 실제 효율(%)을 계산하여 우선순위 리스트를 자동 산출합니다.
+* **로드아웃 상세 분석:** 선택된 로드아웃의 DPS 브레이크다운(Main/Side Turret, Drone 등) 및 메트릭별 효율성을 검증합니다.
+* **데이터 관리:** CSV 기반의 외부 데이터(Upgrade, Weapons, Enemies 등)를 로드하여 시뮬레이션 및 런타임 소스로 활용합니다.
 
 ---
 
-## 1. SimpleMCP: 유니티-LLM 연동 서버
-- **유형**: HTTP 기반 MCP 서버 (Python-C# Bridge)
-- **목적**: UI 배치 및 수치 조정 등 반복 작업의 AI 연동
-- **기능**: 씬 하이러키 분석, 컴포넌트 프로퍼티 수정, 에러 로그 기반 디버깅 보조
-- **명세**: JSON 통신 및 에디터 타임 비동기 서버
-
-📁 [SimpleMCPServer.cs](Assets/Editor/SimpleMCP/SimpleMCPServer.cs)
-
----
-
-## 2. 밸런스 분석기
-![Balance Analyzer](docs/balance_analyzer.png)
-- **특징**: 전투 루프 정적 연산, DPS 추이 및 HP 성장 곡선 데이터 산출
-- **기능**: 업그레이드 항목별 수치 기반 데이터 밸런스 검증
-- **명세**: EditorWindow 확장 및 수치 연산 엔진
-
-📁 [BalanceSimulatorWindow.cs](Assets/Editor/BalanceSimulator/BalanceSimulatorWindow.cs)
-
----
-
-## 3. 통합 테마 시스템 및 디자인 토큰
-- **Design Tokens**: 색상, 폰트, 스프라이트를 데이터화하여 중앙 관리
-- **Scalability**: 데이터 시트 수정을 통한 UI 외형 변경 구조
-- **Localization**: 유니티 Localization 패키지와 연동된 텍스트 및 폰트 제어
+## 2. UI Theme Manager
 
 | | | |
 |:---:|:---:|:---:|
-| ![테마 1](docs/theme1.png) | ![테마 2](docs/theme2.png) | ![테마 3](docs/theme3.png) |
-| ![테마 4](docs/theme4.png) | ![테마 5](docs/theme5.png) | |
+| ![Theme 1](docs/theme1.png) | ![Theme 2](docs/theme2.png) | ![Theme 3](docs/theme3.png) |
+| ![Theme 4](docs/theme4.png) | ![Theme 5](docs/theme5.png) | |
 
-📁 [ThemeManager.cs](Assets/_Scripts/UI/ThemeSystem/ThemeManager.cs), [UIThemeBinder.cs](Assets/_Scripts/UI/ThemeSystem/UIThemeBinder.cs)
+ScriptableObject를 기반으로 프로젝트 전체의 UI 룩앤필을 중앙에서 제어하고 유지보수성을 확보한 시스템입니다.
 
----
-
-## 4. 초기화 표준 및 라이프사이클
-- **중앙 부트스트랩**: `CoreManager`를 통한 시스템 초기화 및 전역 상태 관리
-- **데이터 파이프라인**: 비동기 로딩 및 DTO 기반 데이터 처리
-- **참조 관리**: `Addressables` 연동 및 씬 전환 시 에셋 해제 제어
-
-📁 [CoreManager.cs](Assets/_Scripts/Common/Managers/CoreManager.cs), [DataManager.cs](Assets/_Scripts/Common/Managers/DataManager.cs), [SaveDataManager.cs](Assets/_Scripts/Common/Managers/SaveDataManager.cs), [SceneTransitionManager.cs](Assets/_Scripts/Common/Managers/SceneTransitionManager.cs)
+### 주요 기능
+* **중앙 집중식 테마 데이터 (ThemeData):** Color, Sprite, Font, Float, Animation 등 모든 디자인 자산을 하나의 ScriptableObject에서 정의하고 관리합니다.
+* **데이터 바인딩 시스템:** UI 컴포넌트(Image, Text 등)의 인스펙터 내에서 테마 데이터의 특정 키값(Key)을 직접 연결(Link)하여 일괄 변경 기능을 지원합니다.
+* **상태 기반 애니메이션 자동화:** 버튼의 Hover, Click, Selected, Disabled 등 상태별 전환 애니메이션을 데이터 기반으로 매핑하여 작업 공수를 단축합니다.
+* **UI/Logic 분리:** UI 프리젠테이션 레이어와 로직을 분리하여 디자인 변경 시 코드 수정 없이 테마 교체만으로 즉각적인 대응이 가능합니다.
 
 ---
 
-## 5. 비결합형 이벤트 아키텍처
-- **구조**: 인터페이스 및 구조체 기반의 데이터 전파 (EventBus)
-- **특징**: 시스템 간 직접 참조를 제거한 상호작용 구현
-
-📁 [EventBus.cs](Assets/_Scripts/Common/Core/EventBus.cs), [GameEvents.cs](Assets/_Scripts/Common/Core/GameEvents.cs)
-
----
-
-## 6. 데이터 기반 투사체 엔진
-- **Projectile Behaviors**: 이동 및 충돌 로직을 분리하여 JSON 데이터 기반으로 무기 기능 정의
-- **구현**: 런타임에 행동 모듈을 부착하는 팩토리 패턴 사용
-
-📁 [ProjectileController.cs](Assets/_Scripts/GamePlay/Entities/ProjectileController.cs), [ProjectileBehaviorFactory.cs](Assets/_Scripts/GamePlay/Entities/ProjectileBehaviors/ProjectileBehaviorFactory.cs)
-
----
-
-## 7. 행동 조립 기반 적 AI
-- **Behavior Assembly**: 이동, 공격 등 행동 노드를 데이터에 따라 개체에 할당
-- **구현**: 기존 코드 수정 없이 행동 데이터 조합으로 유닛 생성
-
-📁 [EnemyController.cs](Assets/_Scripts/GamePlay/Entities/EnemyController.cs)
-
----
-
-## 8. 퀘스트 엔진 및 상태 제어
-- **상태 동기**: 퀘스트 상태 EventBus 전파 및 외부 시스템 연동
-- **핵심 로직**: 이벤트 수집 기반 조건 달성 및 보상 처리 자동화
-
-📁 [QuestController.cs](Assets/_Scripts/GamePlay/Managers/QuestController.cs), [AchievementManager.cs](Assets/_Scripts/Common/Managers/AchievementManager.cs)
+## Technical Stack
+* **Engine:** Unity 2022.3+
+* **Render Pipeline:** Universal Render Pipeline (URP)
+* **Key Modules:** ScriptableObject-based Architecture, Data-driven Simulation, CSV-based Data Management
